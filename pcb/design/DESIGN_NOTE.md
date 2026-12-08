@@ -243,7 +243,7 @@ Pi 5, the webcam, the 8 HC-SR04 and the 8 motors.
 | KiCAD-MCP-Server (mixelpixx) | 2.10.0 | drives KiCad: places every symbol and footprint, the outline, rules, net classes, labels, pours, autorouting and the exports |
 | Freerouting | 2.6.0 (Java 25) | the autorouter behind the MCP server's `autoroute` |
 | InteractiveHtmlBom | 2.12.0 | the interactive BOM page |
-| Python, numpy, Pillow, PyMuPDF | 3.12 | the build scripts, the light 3D model and the pictures for the web page |
+| Python, numpy, Pillow | 3.12 | the build scripts, the light 3D model and its picture for the web page |
 | Node.js | 18+ | runs the MCP server and `mcp_call.mjs` |
 
 How to rebuild everything: see [`../README.md`](../README.md).

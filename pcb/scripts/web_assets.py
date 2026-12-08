@@ -3,8 +3,8 @@
 # writes <exports>/web/:
 #   board.glb.gz     the 3D board, light enough for a web page (from smart_hat_shield.glb, see below)
 #   board.webp       a 3D picture of the board, shown while the 3D model loads or where it cannot run
-#   schematic.webp   the schematic as a picture (the PDF stays the real one)
-# Needs Python 3.11+ with numpy, Pillow and PyMuPDF.
+# (the schematic is not copied: the page links to its PDF)
+# Needs Python 3.11+ with numpy and Pillow.
 #
 # KiCad's GLB keeps every face of every part as its own piece: 11,768 pieces, 7.8 MB of geometry. A browser
 # would draw each piece on its own (thousands of draw calls). Here every part is moved to its place on the
@@ -18,7 +18,6 @@ import os
 import struct
 import sys
 
-import pymupdf
 import numpy as np
 from PIL import Image
 
@@ -177,10 +176,5 @@ print("board.glb.gz: %d pieces, %d corners, %d triangles; %.1f MB GLB -> %.1f MB
 img = Image.open(os.path.join(out, "smart_hat_shield_3d_iso.png"))
 img.thumbnail((1400, 1400))
 img.save(os.path.join(web, "board.webp"), quality=82, method=6)
-pdf = pymupdf.open(os.path.join(out, "smart_hat_shield_schematic.pdf"))
-pix = pdf[0].get_pixmap(dpi=150)
-sch = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
-sch.save(os.path.join(web, "schematic.webp"), quality=80, method=6)
-for f in ("board.webp", "schematic.webp"):
-    w, h = Image.open(os.path.join(web, f)).size
-    print("%s: %dx%d, %.0f kB" % (f, w, h, os.path.getsize(os.path.join(web, f)) / 1024))
+w, h = Image.open(os.path.join(web, "board.webp")).size
+print("board.webp: %dx%d, %.0f kB" % (w, h, os.path.getsize(os.path.join(web, "board.webp")) / 1024))

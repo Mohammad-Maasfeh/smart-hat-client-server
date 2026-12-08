@@ -35,7 +35,7 @@ How it works, the power budget, the parts list with prices and what to check: **
 | `exports/smart_hat_shield_kicad.zip` | The KiCad project and the Gerbers in one download |
 | `exports/smart_hat_shield_fit_check_1to1.pdf` | A 1:1 print of the outline, the UNO R4 headers, the mounting holes and the PCA9685 sockets, with the two real boards' outlines: print it at 100 % and lay our R4 and PCA9685 module on it |
 | `exports/erc_report.json`, `drc_report.json` | The last electrical and design rule check reports |
-| `exports/web/` | Light copies for the web page (a gzip 3D model and two pictures) |
+| `exports/web/` | Light copies for the web page (a gzip 3D model and its picture) |
 | `design/DESIGN_NOTE.md` | The design note |
 | `scripts/` | Everything that builds the project from scratch (below) |
 
@@ -76,11 +76,11 @@ bash scripts/build_all.sh exports    # only the exports, from the saved files
 | `finish_board.py` | KiCad Python: thermal reliefs, removes duplicate track segments and stitching vias that join only loose copper |
 | `check_netlist.py` | checks the netlist against the pin table of `smart_hat_8way` |
 | `set_title_block.py` | writes the schematic's title block |
-| `web_assets.py` | makes the light 3D model and pictures for the web page |
+| `web_assets.py` | makes the light 3D model and its picture for the web page |
 | `fit_check.py` | KiCad Python: the board stripped to its outline, UNO headers, holes and PCA9685 sockets, plus the R4 and module outlines, for the 1:1 print |
 | `build_all.sh` | runs all of the above, then ERC, DRC and the exports, and stops on any error |
 
-Needs: KiCad 10 (kicad-cli and its Python), Node.js 18+, Python 3.11+ with numpy, Pillow and PyMuPDF, Java 25
+Needs: KiCad 10 (kicad-cli and its Python), Node.js 18+, Python 3.11+ with numpy and Pillow, Java 25
 with [Freerouting](https://github.com/freerouting/freerouting) 2.6, [KiCAD-MCP-Server](https://github.com/mixelpixx/KiCAD-MCP-Server)
 (stable branch, built with npm) and [InteractiveHtmlBom](https://github.com/openscopeproject/InteractiveHtmlBom)
 2.12. The paths are read from environment variables, with defaults under `~/tools` (see the top of
@@ -99,7 +99,7 @@ blocking "wxWidgets Debug Alert" (`assert "PgmOrNull()" failed in register_actio
 | Freerouting 2.6.0 | the autorouter the MCP server calls |
 | KiCad's Python (`pcbnew`) | what the MCP server has no tool for (below) |
 | InteractiveHtmlBom 2.12.0 | the interactive BOM page |
-| Python + numpy, Pillow, PyMuPDF | netlist check, the web page's light 3D model and pictures |
+| Python + numpy, Pillow | netlist check, the web page's light 3D model and its picture |
 
 ### KiCAD-MCP-Server on KiCad 10
 
