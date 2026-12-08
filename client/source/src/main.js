@@ -12,6 +12,7 @@ import { createFlat } from './fallback.js';
 import './flow.js';              // "How this page talks to the hat": the questions and answers, drawn as they happen
 import './team.js';              // "Five engineers, one hat": the 3D workshop
 import './code.js';              // "The two programs": the Arduino and MATLAB code, to read, copy and download
+import './future.js';            // "Future plan": the hat with our webcam (3D, built when it comes near) and the plan
 
 const $ = (sel, root = document) => root.querySelector(sel);
 // the sections under the hero listen for these (document events): 'hat:state' every answer (real or made up),

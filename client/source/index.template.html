@@ -291,6 +291,89 @@
       </div>
     </div>
   </section>
+
+  <!-- "Future plan" (future.js, future-scene.js): what the team plans next, marked "Future Plan" so it is never read
+       as a working part of the hat. The first screen is a 3D model of the whole hat, with our webcam above S1 and its
+       82° view, and a short story of what our vision app does today on a laptop: stairs, a chair, a corridor. The 3D
+       scene is built only when this section comes near the screen. The second screen is the plan in three steps,
+       today, next and later. Without WebGL the flat drawing (.future__flat) is shown instead. -->
+  <section class="future g2" id="future" aria-labelledby="future-h">
+    <div class="wrap">
+      <div class="group future__one">
+        <div class="grid future__head">
+          <div class="future__words">
+            <div class="future__title"><h2 id="future-h">Future plan</h2><span class="badge future__badge">Future Plan</span></div>
+            <p class="t-lead">Our webcam, a Thronmax Stream Go X1 Pro, goes on the front of the hat, just above S1. Today our vision app reads it on a laptop and says what it sees. None of this runs on the hat yet.</p>
+            <a class="link future__code" href="https://github.com/Mohammad-Maasfeh/smart-hat-vision" target="_blank" rel="noopener">Vision code</a>
+          </div>
+          <div class="future__ctl">
+            <p class="team__now"><span id="future-step" class="team__step">Scene 1 of 3</span><span id="future-title" class="team__title">Stairs going down</span></p>
+            <div class="team__row">
+              <div class="team__dots" role="group" aria-label="Scenes">
+                <button class="team__dot future__dot" type="button" aria-label="Scene 1: stairs going down" aria-current="step"><i></i></button>
+                <button class="team__dot future__dot" type="button" aria-label="Scene 2: a chair ahead"><i></i></button>
+                <button class="team__dot future__dot" type="button" aria-label="Scene 3: a corridor"><i></i></button>
+              </div>
+              <button id="future-play" class="btn btn--secondary team__play" type="button" aria-pressed="false"><svg viewBox="0 0 12 12" aria-hidden="true"><path class="i-pause" d="M3.5 2.5v7M8.5 2.5v7"/><path class="i-play" d="M3.5 2.2 9.5 6l-6 3.8z"/></svg><span class="btn__label">Pause the scene</span></button>
+            </div>
+          </div>
+        </div>
+        <div class="future__frame ui ui-viewer fill">
+          <div class="future__stage" role="img" aria-label="A 3D model of the Smart Hat: a hard hat with eight sensors round its rim, S1 at the front, the vibration motors on the headband inside, and a small webcam just above S1, looking forward. A soft cone shows what the webcam sees, 82° wide and about 2.5 m long. Ahead of the hat, stairs going down appear and the voice says “stairs going down”; then a chair, “chair ahead”; then the walls of a corridor, “corridor”.">
+            <canvas id="future-gl" class="future__gl" aria-hidden="true"></canvas>
+            <div class="future__labels" aria-hidden="true">
+              <span class="future__tag" data-tag="cam">Webcam, 82°</span>
+              <span class="future__tag" data-tag="s1">S1</span>
+              <span class="future__tag" data-tag="band">Motors on the headband</span>
+              <span class="future__box" data-tag="box">chair</span>
+              <p class="future__say"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="fs-cone" d="M2 6h2.6L8 3v10L4.6 10H2z"/><path class="fs-wave" d="M10.5 5.6a3.4 3.4 0 0 1 0 4.8M12.4 3.8a6 6 0 0 1 0 8.4"/></svg><span id="future-say">&ldquo;stairs going down&rdquo;</span></p>
+            </div>
+            <!-- the flat drawing, for a computer without WebGL: the hat from the side, its webcam's view and the stairs -->
+            <svg class="future__flat" viewBox="0 0 1200 520" aria-hidden="true">
+              <defs><linearGradient id="ff-cone" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#cfe3f2" stop-opacity=".34"/><stop offset="1" stop-color="#cfe3f2" stop-opacity="0"/></linearGradient></defs>
+              <path class="ff-cone" d="M398 212 L1010 -14 L1010 438 Z" fill="url(#ff-cone)"/>
+              <rect class="ff-floor" x="0" y="380" width="640" height="3"/>
+              <path class="ff-stairs" d="M640 380 h70 v26 h70 v26 h70 v26 h70 v26 h70 v26"/>
+              <path class="ff-shell" d="M196 300 C200 196 262 150 316 150 C370 150 410 196 414 288 L436 296 L190 306 Z"/>
+              <rect class="ff-band" x="214" y="306" width="180" height="16" rx="3"/>
+              <g class="ff-sensor"><rect x="402" y="266" width="14" height="30" rx="2"/><rect x="190" y="266" width="14" height="30" rx="2"/><rect x="300" y="270" width="26" height="22" rx="2"/></g>
+              <rect class="ff-cam" x="374" y="196" width="34" height="32" rx="6"/><circle class="ff-lens" cx="404" cy="212" r="7"/>
+              <text class="ff-name" x="392" y="178">Webcam</text><text class="ff-name" x="760" y="360">stairs going down</text>
+            </svg>
+          </div>
+          <p class="future__bar">Computer vision part: DINOv2 + SVM for stairs and rooms, YOLO11n for obstacles, running on a laptop.</p>
+        </div>
+      </div>
+
+      <!-- the plan: the same parts in each step, and what changes between them (future.js draws the moving dots) -->
+      <div class="group future__two" data-plan>
+        <div class="plan__head">
+          <h3 class="plan__title">From the laptop onto the hat</h3>
+          <button class="plan__pause stage__pause" type="button" aria-pressed="false" aria-label="Pause the plan&rsquo;s animation"><svg viewBox="0 0 12 12" aria-hidden="true"><path class="i-pause" d="M3.5 2.5v7M8.5 2.5v7"/><path class="i-play" d="M3.5 2.2 9.5 6l-6 3.8z"/></svg></button>
+        </div>
+        <ol class="plan__steps">
+          <li class="plan__step" data-step="today">
+            <p class="plan__when">Today</p>
+            <h4 class="plan__name">Side by side</h4>
+            <p class="plan__text">The hat, an Arduino server, warns with its motors. The vision app on a laptop reads the webcam and speaks. The two do not talk to each other.</p>
+            <svg class="plan__pic" viewBox="0 0 340 300" role="img" aria-label="The hat and a laptop with the vision app, side by side. The line between them is cut: they do not talk." data-pic="today"></svg>
+          </li>
+          <li class="plan__step" data-step="next">
+            <p class="plan__when">Next</p>
+            <h4 class="plan__name">The vision app joins the hat</h4>
+            <p class="plan__text">The vision app becomes a second client of the hat&rsquo;s server, like this page. It sends events such as &ldquo;stairs going down&rdquo;, and the hat answers with a vibration pattern of its own.</p>
+            <svg class="plan__pic" viewBox="0 0 340 300" role="img" aria-label="A dot runs from the laptop to the hat with the words &ldquo;stairs going down&rdquo;, and the motors at the front of the hat buzz." data-pic="next"></svg>
+          </li>
+          <li class="plan__step" data-step="later">
+            <p class="plan__when">Later</p>
+            <h4 class="plan__name">No laptop</h4>
+            <p class="plan__text">The vision runs on a Raspberry Pi 5 on the hat, beside the Arduino, so no laptop is needed.</p>
+            <svg class="plan__pic" viewBox="0 0 340 300" role="img" aria-label="The hat with the webcam at the front and a Raspberry Pi 5 beside the Arduino on it. The laptop is crossed out." data-pic="later"></svg>
+          </li>
+        </ol>
+      </div>
+    </div>
+  </section>
 </main>
 
 <footer class="footer closing g2" id="start" aria-labelledby="start-h">
