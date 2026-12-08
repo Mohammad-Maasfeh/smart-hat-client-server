@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en" data-type="product" data-radius="soft" data-buttons="arrow" data-motion>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Smart Hat: a live sonar view of the eight-sensor obstacle hat</title>
+<meta name="description" content="Watch the Smart Hat's eight ultrasonic sensors and vibration motors in real time over the hat's own Wi-Fi, or run the built-in simulation.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Smart Hat: a live sonar view of the eight-sensor obstacle hat">
+<meta property="og:description" content="The hat's eight sensors and motors in real time, or in simulation.">
+<meta property="og:image" content="share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23f2f2f2' d='M2.5 21.5V12a9.5 9.5 0 0 1 19 0v9.5h-6V12a3.5 3.5 0 0 0-7 0v9.5z'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#111111">
+<!-- <link rel="canonical" href="https://[the team's domain]/"> : none yet, the page runs from a file -->
+<meta name="site-kind" content="tech">
+<meta name="page-type" content="product">
+<style>/*@@CSS@@*/</style>
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+</head>
+<body>
+<!-- design: kind tech (hardware) | palette lunar-grey-bronze | type manrope + JetBrains Mono | radius soft |
+     hero product (the instrument is the product, live) | nav-mega, as a status header | footer-columns | close-word |
+     rhythm dark-band | buttons arrow | mark arc | moment counter-rolls (the hat's numbers, in the API section) -->
+<header class="nav">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Skip to content</a>
+    <a class="nav__logo" href="#top"><span class="mark" data-mark="arc" aria-hidden="true"></span>Smart Hat</a>
+    <div class="status" aria-label="Link to the hat">
+      <span class="status__link"><i id="link-dot" class="ldot" data-state="sim" aria-hidden="true"></i><span id="link-word">Simulation</span></span>
+      <span id="latency" class="status__num" hidden>Latency --</span>
+      <span id="hat-loop" class="status__num">Hat loop 160 ms</span>
+      <span id="paused-chip" class="status__paused" hidden>Vibration paused</span>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero hat" data-enter aria-labelledby="hero-h">
+    <!-- the 3D stage: one canvas, full width behind the hero (scene.js draws the hat, its beams and the floor in it).
+         Hidden from screen readers: every number it shows is also in the panel as text -->
+    <canvas id="stage-gl" class="stage__gl" aria-hidden="true" data-visual></canvas>
+    <div class="wrap"><div class="hero-text hat__grid">
+      <div class="hat__main">
+        <!-- the labels and leader lines over the 3D picture (hud.js), kept inside this column so they never reach
+             past the page's edges or under the panel; the flat picture (fallback.js) is drawn here without 3D -->
+        <div id="stage" class="stage"></div>
+        <div class="hat__words">
+          <h1 id="hero-h">Smart Hat obstacle sonar, live</h1>
+          <p class="hero__lead">Eight HC-SR04 sensors, one every 45°, measure up to 2 m about six times a second. Each one drives the vibration motor under it.</p>
+        </div>
+        <!-- an empty box: the hat is centred in it (scene.js reads its size when the window changes) -->
+        <div id="stage-focus" class="hat__focus" aria-hidden="true"></div>
+        <div class="transport">
+          <div class="demo-prog" hidden><span id="demo-bar"></span></div>
+          <div class="transport__row">
+            <div class="views" role="group" aria-label="Camera view">
+              <span class="views__thumb" aria-hidden="true"></span>
+              <button class="views__btn" type="button" data-view="orbit" aria-pressed="true">Orbit<kbd>1</kbd></button>
+              <button class="views__btn" type="button" data-view="top" aria-pressed="false">Top-down<kbd>2</kbd></button>
+              <button class="views__btn" type="button" data-view="wearer" aria-pressed="false">Wearer<kbd>3</kbd></button>
+            </div>
+            <button id="stage-pause" class="stage__pause" type="button" aria-pressed="false" aria-label="Pause the stage animation"><svg viewBox="0 0 12 12" aria-hidden="true"><path class="i-pause" d="M3.5 2.5v7M8.5 2.5v7"/><path class="i-play" d="M3.5 2.2 9.5 6l-6 3.8z"/></svg></button>
+            <div class="transport__btns">
+              <button id="test-all" class="btn btn--secondary" type="button"><span class="btn__label">Test motors M1 to M8</span><svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></button>
+              <button id="demo" class="btn btn--secondary" type="button" aria-pressed="false"><span class="btn__label">Play the 30 s demo</span><svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></button>
+            </div>
+          </div>
+          <p id="demo-line" class="demo-line" aria-live="polite" hidden></p>
+          <p id="help" class="help" role="alert" hidden></p>
+        </div>
+      </div>
+
+      <aside class="hat__panel card" aria-label="Hat controls">
+        <form id="ip-form" class="ipform" novalidate>
+          <label for="hat-ip" class="ipform__label">Hat IP</label>
+          <div class="ipform__row">
+            <input id="hat-ip" name="hat-ip" class="ipform__field" type="text" inputmode="decimal" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="192.168.43.17" aria-describedby="help">
+            <button id="connect" class="btn btn--primary" type="submit"><span class="btn__label">Connect to the hat</span><svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></button>
+          </div>
+          <p id="ip-status" class="sr-only" role="status"></p>
+          <!-- shown only when the page is opened from a https address, such as the hosted demo on GitHub Pages (main.js) -->
+          <p id="hosted-note" class="ipform__note" hidden>Live mode: <a href="https://github.com/Mohammad-Maasfeh/smart-hat-client-server">download this repo</a> and open client/index.html on a laptop on the hat&rsquo;s hotspot (browsers block https pages from calling the hat).</p>
+        </form>
+        <div class="ctl">
+          <div class="ctl__head"><label for="alert" class="ctl__label">Alert distance</label><output id="alert-out" for="alert" class="ctl__value">100 cm</output></div>
+          <input id="alert" class="range" type="range" min="30" max="200" step="5" value="100">
+        </div>
+        <div class="ctl ctl--row">
+          <div><span id="pause-label" class="ctl__label">Pause vibration</span><p class="ctl__note">Resumes 10 s after the page closes.</p></div>
+          <button id="pause" class="switch" type="button" role="switch" aria-checked="false" aria-labelledby="pause-label"><span class="switch__knob"></span></button>
+        </div>
+
+        <div id="sensors" class="sensors">
+          <p class="panel__h">Sensors and motors</p>
+          <ul id="sensor-list" class="slist"></ul>
+        </div>
+
+        <div id="detail" class="detail" hidden>
+          <div class="detail__head">
+            <p id="d-title" class="panel__h">S1, Front</p>
+            <button id="d-back" class="link" type="button">Show all sensors</button>
+          </div>
+          <p class="detail__num"><span id="d-num">--</span><span id="d-unit" class="detail__unit"></span></p>
+          <p id="d-state" class="detail__state">Nothing within 2 m.</p>
+          <div class="detail__motor"><span id="d-motor-name">Motor M1</span><span class="mbar mbar--wide" aria-hidden="true"><span id="d-motor-bar" class="mbar__fill"></span></span><span id="d-motor-pct" class="detail__pct">0%</span></div>
+          <div class="spark">
+            <svg id="d-spark" viewBox="0 0 300 88" preserveAspectRatio="none" role="img" aria-label="This sensor's distance over the last 10 seconds">
+              <line class="spark__base" x1="0" y1="84" x2="300" y2="84"/>
+              <line class="spark__alert" x1="0" y1="40" x2="300" y2="40"/>
+              <path class="spark__line" d="M0 0"/>
+            </svg>
+            <div class="spark__axis" aria-hidden="true"><span>10 s ago</span><span>Now</span></div>
+          </div>
+          <p id="d-wiring" class="detail__wiring">Trig D2, Echo D3. PCA9685 CH0, ULN2803 IN1.</p>
+          <button id="d-test" class="btn btn--secondary" type="button"><span class="btn__label">Test motor M1</span><svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></button>
+        </div>
+
+        <div id="live-region" class="sr-only" aria-live="polite"></div>
+      </aside>
+    </div></div>
+  </section>
+
+  <!-- "Five engineers, one hat" (team.js): a 3D workshop where five stick-figure engineers bring the hat to life
+       in six short chapters. The chapter buttons and the pause button are beside the heading; the picture fills
+       the rest of the screen. Without WebGL the flat drawing (.team__flat) is shown instead. -->
+  <section class="team" id="team" aria-labelledby="team-h">
+    <div class="wrap">
+      <div class="grid team__head">
+        <div class="team__words">
+          <h2 id="team-h">Five engineers, one hat</h2>
+          <p class="t-lead">The team brings the hat to life in six steps: the upload, the start-up buzz, the hotspot, the live readings, a hand at 25 cm and the alert distance. Drag to look around. Click an engineer for their part.</p>
+        </div>
+        <div class="team__ctl">
+          <p class="team__now"><span id="team-step" class="team__step">Chapter 1 of 6</span><span id="team-title" class="team__title">The program goes onto the board</span></p>
+          <div class="team__row">
+            <div class="team__dots" role="group" aria-label="Chapters">
+              <button class="team__dot" type="button" aria-label="Chapter 1: the program goes onto the board"><i></i></button>
+              <button class="team__dot" type="button" aria-label="Chapter 2: the motors buzz, M1 to M8"><i></i></button>
+              <button class="team__dot" type="button" aria-label="Chapter 3: the hat joins the phone hotspot"><i></i></button>
+              <button class="team__dot" type="button" aria-label="Chapter 4: readings stream five times a second"><i></i></button>
+              <button class="team__dot" type="button" aria-label="Chapter 5: a hand at 25 cm, motor M1 buzzes"><i></i></button>
+              <button class="team__dot" type="button" aria-label="Chapter 6: the team tunes the alert distance"><i></i></button>
+            </div>
+            <button id="team-play" class="btn btn--secondary team__play" type="button" aria-pressed="false"><svg viewBox="0 0 12 12" aria-hidden="true"><path class="i-pause" d="M3.5 2.5v7M8.5 2.5v7"/><path class="i-play" d="M3.5 2.2 9.5 6l-6 3.8z"/></svg><span class="btn__label">Pause the story</span></button>
+          </div>
+        </div>
+      </div>
+      <div class="team__stage fill" role="img" aria-label="A 3D workshop. Five engineers in coloured hard hats work round a bench with the hat on a stand: Code at the laptop, Motors soldering the motor board, Sensors fitting the sensors, Network holding the phone hotspot, and MATLAB at a desk with a live plot.">
+        <canvas id="team-gl" class="team__gl" aria-hidden="true"></canvas>
+        <div class="team__labels" aria-hidden="true"></div>
+        <!-- the flat drawing, for a computer without WebGL: the bench, the hat and the five engineers -->
+        <svg class="team__flat" viewBox="0 0 1200 520" aria-hidden="true">
+          <defs><linearGradient id="tf-floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a1918"/><stop offset="1" stop-color="#111"/></linearGradient></defs>
+          <rect x="0" y="380" width="1200" height="140" fill="url(#tf-floor)"/>
+          <g class="tf-desk"><rect x="40" y="300" width="190" height="8" rx="2"/><rect x="60" y="308" width="6" height="80"/><rect x="204" y="308" width="6" height="80"/><rect x="84" y="196" width="128" height="80" rx="4" class="tf-screen"/><rect x="144" y="276" width="8" height="24"/></g>
+          <g class="tf-radar" transform="translate(148 236)"><circle r="30"/><circle r="18"/><path d="M0 0 L-8 -29 A30 30 0 0 1 8 -29 Z" class="tf-hot"/></g>
+          <g class="tf-bench"><rect x="330" y="300" width="600" height="12" rx="2"/><rect x="350" y="312" width="10" height="76"/><rect x="900" y="312" width="10" height="76"/></g>
+          <g class="tf-hat"><rect x="626" y="262" width="8" height="38"/><ellipse cx="630" cy="250" rx="58" ry="12"/><path d="M584 250 Q586 200 630 196 Q674 200 676 250 Z"/></g>
+          <rect x="440" y="290" width="50" height="10" rx="2" class="tf-board"/><rect x="740" y="290" width="44" height="10" rx="2" class="tf-uno"/>
+          <g class="tf-laptop"><path d="M820 300 L880 300 L872 296 L828 296 Z"/><path d="M832 296 L840 252 L888 256 L878 296 Z" class="tf-screen"/></g>
+          <g class="tf-people" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <g transform="translate(990 0)"><path d="M0 222 L-6 300 M-6 300 L-44 300 L-44 386 M-6 300 L-30 310 L-30 386 M-2 236 L-40 270 L-84 282 M-2 236 L-30 262 L-80 276"/><circle cx="2" cy="208" r="16"/><path d="M-16 204 A18 18 0 0 1 20 204" class="tf-h1"/><rect x="-58" y="300" width="48" height="6" class="tf-fill"/></g>
+            <g transform="translate(470 0)"><path d="M0 214 L4 300 M4 300 L-6 386 M4 300 L16 386 M0 230 L-14 268 L-12 290 M0 230 L20 262 L-6 284"/><circle cx="-2" cy="198" r="16"/><path d="M-20 194 A18 18 0 0 1 16 194" class="tf-h2"/></g>
+            <g transform="translate(700 0)"><path d="M0 214 L0 300 M0 300 L-10 386 M0 300 L10 386 M0 230 L-30 246 L-56 236 M0 230 L-24 254 L-64 252"/><circle cx="0" cy="198" r="16"/><path d="M-18 194 A18 18 0 0 1 18 194" class="tf-h3"/></g>
+            <g transform="translate(280 0)"><path d="M0 214 L0 300 M0 300 L-10 386 M0 300 L10 386 M0 230 L-18 268 L-14 296 M0 230 L26 214 L36 180"/><circle cx="0" cy="198" r="16"/><path d="M-18 194 A18 18 0 0 1 18 194" class="tf-h4"/><rect x="28" y="160" width="16" height="28" rx="3" class="tf-fill"/></g>
+            <g transform="translate(250 0)"><path d="M0 214 L0 300 M0 300 L-10 386 M0 300 L10 386 M0 230 L-34 212 L-62 196 M0 230 L16 266 L14 294"/><circle cx="0" cy="198" r="16"/><path d="M-18 194 A18 18 0 0 1 18 194" class="tf-h5"/></g>
+          </g>
+          <g class="tf-names"><text x="990" y="168">1 Code</text><text x="470" y="160">2 Motors</text><text x="700" y="160">3 Sensors</text><text x="296" y="140">4 Network</text><text x="190" y="166">5 MATLAB</text></g>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- "How this page talks to the hat" (flow.js): the three parts (this page, the phone hotspot, the hat) with the
+       questions and answers drawn as they really happen, and how the page is talking to the hat right now. -->
+  <section class="how" id="how" aria-labelledby="how-h" data-flow>
+    <div class="wrap">
+      <div class="grid how__head">
+        <div class="how__words">
+          <h2 id="how-h">How this page talks to the hat</h2>
+          <p class="t-lead">The hat runs a small web server. Over the phone&rsquo;s hotspot, this page asks it &ldquo;what do you see?&rdquo; about five times a second, and the hat answers with its numbers.</p>
+        </div>
+        <div class="how__now" data-link="sim">
+          <p class="how__mode"><i class="how__dot" aria-hidden="true"></i><span id="how-mode">Simulation</span></p>
+          <p id="how-mode-line" class="how__line">No hat connected, so the page makes up the answers, in exactly the hat&rsquo;s format.</p>
+          <dl class="how__counts">
+            <div><dt>Answers a second</dt><dd id="how-rate">0.0</dd></div>
+            <div><dt>Round trip</dt><dd id="how-rtt">made up</dd></div>
+            <div><dt>Answers so far</dt><dd id="how-count">0</dd></div>
+          </dl>
+        </div>
+      </div>
+      <div class="flow__map ui ui-flow fill" role="img" aria-label="This page on the laptop, the phone hotspot and the hat. Questions travel from the page through the hotspot to the hat, and the answers come back the same way.">
+        <svg class="flow__wires" aria-hidden="true"></svg>
+        <div class="flow__node" data-node="page">
+          <div class="flow__icon flow__laptop" aria-hidden="true">
+            <div class="flow__screen"><span class="flow__bar"></span><span class="flow__bar"></span><span class="flow__bar"></span><span class="flow__bar"></span><span class="flow__bar"></span><span class="flow__bar"></span><span class="flow__bar"></span><span class="flow__bar"></span></div>
+            <div class="flow__base"></div>
+          </div>
+          <span class="flow__name">This page</span>
+          <span class="flow__sub">on the laptop</span>
+        </div>
+        <div class="flow__node" data-node="hotspot">
+          <div class="flow__icon flow__phone" aria-hidden="true">
+            <svg viewBox="0 0 72 104"><path class="flow__arc flow__arc--3" d="M10 30a36 36 0 0 1 52 0"/><path class="flow__arc flow__arc--2" d="M19 39a23 23 0 0 1 34 0"/><path class="flow__arc flow__arc--1" d="M28 48a10 10 0 0 1 16 0"/><rect class="fp-body" x="18" y="54" width="36" height="48" rx="6"/><rect class="fp-screen" x="22" y="59" width="28" height="36" rx="2"/></svg>
+          </div>
+          <span class="flow__name">Phone hotspot</span>
+          <span class="flow__sub">2.4 GHz Wi-Fi</span>
+        </div>
+        <div class="flow__node" data-node="hat">
+          <div class="flow__icon flow__hat" aria-hidden="true">
+            <svg viewBox="0 0 120 120">
+              <circle class="fh-brim" cx="60" cy="60" r="44"/><circle class="fh-crown" cx="60" cy="60" r="30"/>
+              <circle class="flow__s" cx="60" cy="14" r="6"/><circle class="flow__s" cx="92.5" cy="27.5" r="6"/><circle class="flow__s" cx="106" cy="60" r="6"/><circle class="flow__s" cx="92.5" cy="92.5" r="6"/>
+              <circle class="flow__s" cx="60" cy="106" r="6"/><circle class="flow__s" cx="27.5" cy="92.5" r="6"/><circle class="flow__s" cx="14" cy="60" r="6"/><circle class="flow__s" cx="27.5" cy="27.5" r="6"/>
+              <text class="fh-front" x="60" y="41">front</text>
+            </svg>
+          </div>
+          <span class="flow__name">The hat</span>
+          <span class="flow__sub"><span id="flow-ip">192.168.43.17</span>, port 80</span>
+        </div>
+        <div class="flow__key" aria-hidden="true"><span class="flow__k flow__k--ask">question</span><span class="flow__k flow__k--answer">answer</span><span>slowed down to follow: a real one takes about 0.03 s</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- "Ask the hat yourself" (flow.js): the four questions the hat understands, as buttons, and the hat's newest
+       answer with what each line means, then the same answer as the hat sends it. -->
+  <section class="asking" id="ask" aria-labelledby="ask-h">
+    <div class="wrap">
+      <div class="grid how__grid">
+        <div class="how__asks">
+          <h2 id="ask-h">Ask the hat yourself</h2>
+          <p class="how__intro">The hat understands four addresses. Each button sends one, as the page does, and the hat&rsquo;s answer shows in the panel.</p>
+          <div class="asks">
+            <button class="ask" type="button" data-ask="data" data-path="/data"><span class="ask__q">What do you see?</span><svg class="ask__pic ask__pic--data" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle class="ap-head" cx="32" cy="32" r="15"/><circle class="ap-dot" style="--i:0" cx="32.0" cy="10.0" r="3.4"/><circle class="ap-dot" style="--i:1" cx="47.6" cy="16.4" r="3.4"/><circle class="ap-dot" style="--i:2" cx="54.0" cy="32.0" r="3.4"/><circle class="ap-dot" style="--i:3" cx="47.6" cy="47.6" r="3.4"/><circle class="ap-dot" style="--i:4" cx="32.0" cy="54.0" r="3.4"/><circle class="ap-dot" style="--i:5" cx="16.4" cy="47.6" r="3.4"/><circle class="ap-dot" style="--i:6" cx="10.0" cy="32.0" r="3.4"/><circle class="ap-dot" style="--i:7" cx="16.4" cy="16.4" r="3.4"/></svg><code class="ask__path">/data</code><span class="ask__what">Every distance, motor and setting. The page asks this one five times a second.</span></button>
+            <button class="ask" type="button" data-ask="test" data-path="/test?m=1"><span class="ask__q">Buzz motor M1.</span><svg class="ask__pic ask__pic--test" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle class="ap-head" cx="32" cy="32" r="15"/><circle class="ap-dot ap-m1" style="--i:0" cx="32.0" cy="10.0" r="3.4"/><circle class="ap-dot" style="--i:1" cx="47.6" cy="16.4" r="3.4"/><circle class="ap-dot" style="--i:2" cx="54.0" cy="32.0" r="3.4"/><circle class="ap-dot" style="--i:3" cx="47.6" cy="47.6" r="3.4"/><circle class="ap-dot" style="--i:4" cx="32.0" cy="54.0" r="3.4"/><circle class="ap-dot" style="--i:5" cx="16.4" cy="47.6" r="3.4"/><circle class="ap-dot" style="--i:6" cx="10.0" cy="32.0" r="3.4"/><circle class="ap-dot" style="--i:7" cx="16.4" cy="16.4" r="3.4"/><circle class="ap-ring" cx="32" cy="10" r="6"/></svg><code class="ask__path">/test?m=1</code><span class="ask__what">M1 buzzes for half a second; m=all buzzes M1 to M8 in turn.</span></button>
+            <button class="ask" type="button" data-ask="settings" data-path="/settings?alert=60"><span class="ask__q">Warn me at 60 cm.</span><svg class="ask__pic ask__pic--settings" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle class="ap-alert" cx="32" cy="32" r="29"/><circle class="ap-head" cx="32" cy="32" r="15"/><circle class="ap-dot" style="--i:0" cx="32.0" cy="10.0" r="3.4"/><circle class="ap-dot" style="--i:1" cx="47.6" cy="16.4" r="3.4"/><circle class="ap-dot" style="--i:2" cx="54.0" cy="32.0" r="3.4"/><circle class="ap-dot" style="--i:3" cx="47.6" cy="47.6" r="3.4"/><circle class="ap-dot" style="--i:4" cx="32.0" cy="54.0" r="3.4"/><circle class="ap-dot" style="--i:5" cx="16.4" cy="47.6" r="3.4"/><circle class="ap-dot" style="--i:6" cx="10.0" cy="32.0" r="3.4"/><circle class="ap-dot" style="--i:7" cx="16.4" cy="16.4" r="3.4"/></svg><code class="ask__path">/settings?alert=60</code><span class="ask__what">Sets the alert distance, anything from 30 to 200 cm.</span></button>
+            <button class="ask" type="button" data-ask="pause" data-path="/pause?on=1"><span class="ask__q">Stop buzzing.</span><svg class="ask__pic ask__pic--pause" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle class="ap-head" cx="32" cy="32" r="15"/><circle class="ap-dot" style="--i:0" cx="32.0" cy="10.0" r="3.4"/><circle class="ap-dot" style="--i:1" cx="47.6" cy="16.4" r="3.4"/><circle class="ap-dot" style="--i:2" cx="54.0" cy="32.0" r="3.4"/><circle class="ap-dot" style="--i:3" cx="47.6" cy="47.6" r="3.4"/><circle class="ap-dot" style="--i:4" cx="32.0" cy="54.0" r="3.4"/><circle class="ap-dot" style="--i:5" cx="16.4" cy="47.6" r="3.4"/><circle class="ap-dot" style="--i:6" cx="10.0" cy="32.0" r="3.4"/><circle class="ap-dot" style="--i:7" cx="16.4" cy="16.4" r="3.4"/><rect class="ap-bar" x="26.5" y="25" width="4" height="14" rx="1.2"/><rect class="ap-bar" x="33.5" y="25" width="4" height="14" rx="1.2"/></svg><code class="ask__path">/pause?on=1</code><span class="ask__what">Stops every motor; on=0 starts them again.</span></button>
+          </div>
+          <p class="how__tip">A browser can ask too: with the laptop on the hotspot, type <code>http://192.168.43.17/data</code> in the address bar.</p>
+        </div>
+        <div class="how__answer ui ui-json">
+          <div class="ans__head"><span class="ans__title">The hat&rsquo;s newest answer</span><span id="flow-age" class="ans__age">--</span></div>
+          <p class="ans__intro">JSON: a name in quotes, then its value. The lists of eight run S1 to S8, or M1 to M8.</p>
+          <div id="flow-answer" class="ans__list"></div>
+          <div class="ans__raw"><span class="ans__raw-k">The same answer, as the hat sends it</span><code id="flow-raw" class="ans__raw-v"></code></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- "The two programs" (code.js): the Arduino program and the MATLAB program, each with plain-English comments,
+       in one window with a tab for each, the list of its sections beside the code, a Copy button, and the two
+       downloads above it. build.mjs puts both files in, read from arduino/smart_hat_8way/smart_hat_8way.ino and
+       matlab/smart_hat_matlab.m, so the page always shows the files on disk. Nothing typed here is sent anywhere. -->
+  <section class="codes" id="code" aria-labelledby="code-h">
+    <div class="wrap">
+      <div class="grid code__head">
+        <div class="code__words">
+          <h2 id="code-h">The two programs that run the hat</h2>
+          <p class="t-lead">smart_hat_8way runs on the Arduino inside the hat. smart_hat_matlab reads the hat from a laptop, the way this page does. Every section opens with a plain-English comment; pick one in the list to jump to it.</p>
+        </div>
+        <form id="sketch-form" class="form code__form" autocomplete="off">
+          <label class="field">Hotspot name, 2.4 GHz<input id="hs-name" type="text" spellcheck="false" autocapitalize="off" maxlength="32"></label>
+          <label class="field">Hotspot password<input id="hs-pass" type="password" spellcheck="false" maxlength="63" autocomplete="new-password"></label>
+          <div class="btn-row">
+            <button class="btn btn--primary" type="submit"><span class="btn__label">Download the Arduino folder</span><svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></button>
+            <button id="dl-matlab" class="btn btn--secondary" type="button"><span class="btn__label">Download the MATLAB file</span></button>
+          </div>
+          <p id="sketch-status" class="t-small muted" role="status">The name and password go only into the downloaded file.</p>
+        </form>
+      </div>
+      <div class="ui ui-code code fill">
+        <div class="code__bar">
+          <div class="code__tabs" role="tablist" aria-label="The two programs">
+            <button id="tab-ino" class="code__tab" type="button" role="tab" data-file="ino" aria-selected="true"><svg class="code__icon" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><defs><radialGradient id="SVGx7A14bkz" cx="767.179" cy="5169.543" r="14.989" gradientTransform="matrix(.955 0 0 .962 -718.112 -4953.917)" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#36bac0"/><stop offset="1" stop-color="#2d9094"/></radialGradient></defs><path fill="url(#SVGx7A14bkz)" stroke="#02797e" stroke-linejoin="round" stroke-width="1.137" d="M29.645 15.925A13.77 13.77 0 1 1 15.876 2.056a13.82 13.82 0 0 1 13.769 13.869Z"/><path stroke="#000" stroke-width=".121" d="M10.581 11.648c2.41-.076 3.359.834 4.605 2.069c.285.282.579.59.9.921l.922-.991a6.2 6.2 0 0 1 3.256-1.93c1.939-.211 3.119-.122 4.311.814a5.02 5.02 0 0 1 2.245 3.9a5.65 5.65 0 0 1-3.25 5.156a5.98 5.98 0 0 1-3.913.135a7.66 7.66 0 0 1-3.541-2.987c-1.678 2.142-3.187 3.253-5.235 3.155c-7.452-.354-6.842-10.075-.3-10.247Zm1.657 7.994a9.2 9.2 0 0 0 2.856-2.9c-.74-1.243-2.209-2.824-3.455-3.134a4.33 4.33 0 0 0-3.224.777a3.38 3.38 0 0 0-.762 3.686a3.674 3.674 0 0 0 4.585 1.57Zm-2.98-3.487l3.278.005v1.21l-3.283.005Zm13.448 3.6A3.84 3.84 0 0 0 24.937 17a3.46 3.46 0 0 0-1.863-3.109a3.65 3.65 0 0 0-4.2.728a7.4 7.4 0 0 0-1.649 2.151a8.9 8.9 0 0 0 1.975 2.482a4.02 4.02 0 0 0 3.506.502Zm-1.955-2.376l-1.088-.008v-1.217h1.091v-1.079l1.107-.008l-.007 1.093h1.085v1.165l-1.021-.008v1.12h-1.165Z" opacity=".168"/><path fill="#fff" stroke="#000" stroke-width=".242" d="M4.917 16.337c0 5.348 7.354 7.34 10.987 1.894c3.765 5.647 10.824 3.28 10.824-1.9S19.7 8.656 15.9 14.441c-3.6-5.719-10.987-3.453-10.987 1.9Zm1.931 0c0-3.86 5.455-5.078 7.992 0c-2.588 4.889-7.992 3.859-7.992 0Zm10.119 0c2.286-5.178 7.889-3.751 7.872.008s-5.653 4.932-7.872-.008Z"/><path fill="#fff" d="M8.898 15.795h3.237v1.067H8.898zm11.746 1.051h-1.068v-1.134h1.068v-1.068h1.135v1.068h1.068v1.134h-1.068v1.068h-1.135z"/></svg><span>smart_hat_8way.ino</span></button>
+            <button id="tab-m" class="code__tab" type="button" role="tab" data-file="m" aria-selected="false" tabindex="-1"><svg class="code__icon" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><defs><linearGradient id="SVGXMRVV9jR" x1="16.803" x2="15.013" y1="16.631" y2="22.411" gradientTransform="matrix(1 0 0 -1 0 32)" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#512"/><stop offset=".23" stop-color="#523"/><stop offset=".36" stop-color="#534"/><stop offset=".51" stop-color="#645"/><stop offset=".66" stop-color="#568"/><stop offset=".84" stop-color="#29d"/></linearGradient><linearGradient id="SVG7KZDzecb" x1="29.71" x2="11.71" y1="18.983" y2="14.563" gradientUnits="userSpaceOnUse"><stop offset=".081" stop-color="#c33"/><stop offset=".189" stop-color="#de5239"/><stop offset=".313" stop-color="#f06e3e"/><stop offset=".421" stop-color="#fa8042"/><stop offset=".5" stop-color="#fe8643"/><stop offset=".58" stop-color="#fa7f42"/><stop offset=".696" stop-color="#ef6c3e"/><stop offset=".833" stop-color="#dc4c37"/><stop offset=".916" stop-color="#cf3633"/></linearGradient></defs><path fill="#49d" d="m2 17.55l7.97-3.22a20.7 20.7 0 0 1 2.72-2.95c.66-.35 1.9-.16 4.17-2.98c2.2-2.75 2.9-5.1 3.93-5.1c1.63 0 2.83 3.52 4.65 8.85A116 116 0 0 0 30 24.12c-1.9-1.77-3.52-3.68-5.37-3.63c-1.72.04-3.63 2.08-5.72 4.7c-1.66 2.1-3.86 3.54-4.72 3.51c0 0-2.22-6.28-4.08-7.3a2.64 2.64 0 0 0-2.39.2L2 17.54Z"/><path fill="url(#SVGXMRVV9jR)" d="M19.8 4.02c-.67.9-1.48 2.55-2.94 4.38c-2.27 2.82-3.5 2.63-4.17 2.98a19.7 19.7 0 0 0-2.72 2.95l3.3 2.41c2.8-3.82 4.3-7.96 5.47-10.64a13.6 13.6 0 0 1 1.06-2.08"/><path fill="url(#SVG7KZDzecb)" d="M20.8 3.3c-2.18 0-3.67 11.48-11.72 17.89c2.26-.37 4.22 5.24 5.12 7.51c4-.68 7.2-8.33 10.43-8.21c1.85.07 3.47 1.86 5.37 3.63C25.66 15 23.63 3.3 20.8 3.3"/></svg><span>smart_hat_matlab.m</span></button>
+          </div>
+          <span id="code-meta" class="code__meta"></span>
+          <button id="code-copy" class="btn btn--secondary code__copy" type="button"><span class="btn__label">Copy the code</span></button>
+        </div>
+        <div class="code__main">
+          <nav class="code__nav" aria-label="Sections of this program"><ol id="code-outline" class="code__outline"></ol></nav>
+          <div id="code-panel" class="code__body" role="tabpanel" tabindex="0" aria-labelledby="tab-ino">
+            <pre class="code__text"><code id="code-text"></code></pre>
+          </div>
+          <div id="code-lines" class="code__lines"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer closing g2" id="start" aria-labelledby="start-h">
+  <div class="wrap">
+    <div class="group">
+      <div class="section-head--split">
+        <div><h2 id="start-h">Start the hat in four steps</h2><p class="t-lead">From a new board to live readings on this page.</p></div>
+        <a id="footer-connect" class="btn btn--primary" href="#top">Connect to the hat<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+      </div>
+      <ol class="rows steps">
+        <li><span class="rows__name">Upload <a href="#code">smart_hat_8way</a></span><p>Download the Arduino folder with your hotspot&rsquo;s name and password, open it in the Arduino IDE and press Upload.</p></li>
+        <li><span class="rows__name">Turn on the phone&rsquo;s hotspot</span><p>Set it to 2.4 GHz (the hat cannot see 5 GHz), and join it from this laptop too.</p></li>
+        <li><span class="rows__name">Read the hat&rsquo;s IP address</span><p>The Serial Monitor prints it at 115200 baud, and the LED matrix on the board scrolls it.</p></li>
+        <li><span class="rows__name">Connect</span><p>Type it in Hat IP at the top of this page, or in HAT_IP in the MATLAB program, then press Connect (or Run).</p></li>
+      </ol>
+    </div>
+    <div class="group">
+      <div class="grid facts" data-moment="counter-rolls">
+        <div class="span-3"><p class="t-stat">8</p><p class="t-small muted">sensors, one every 45&deg; round the head</p></div>
+        <div class="span-3"><p class="t-stat">160 ms</p><p class="t-small muted">for a full round of all eight</p></div>
+        <div class="span-3"><p class="t-stat">100 cm</p><p class="t-small muted">alert distance at start-up</p></div>
+        <div class="span-3"><p class="t-stat">20 cm</p><p class="t-small muted">or closer: the motor at full strength</p></div>
+      </div>
+      <p class="close__word" aria-hidden="true">Smart Hat</p>
+      <div class="closing__links">
+        <div class="footer__legal">
+          <span>Smart Hat, Interfacing course project, 2026</span>
+          <details class="credits"><summary>Libraries, fonts and icons</summary><p>three.js (MIT licence), postprocessing (Zlib licence). Manrope and JetBrains Mono (SIL Open Font Licence). The Arduino and MATLAB file icons from vscode-icons (CC BY-SA 4.0); Arduino and MATLAB are trademarks of their owners. All bundled in this file; the texts are in LICENSES.txt.</p></details>
+        </div>
+      </div>
+    </div>
+  </div>
+</footer>
+<script>/*@@JS@@*/</script>
+</body>
+</html>

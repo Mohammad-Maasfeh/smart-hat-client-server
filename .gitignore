@@ -1,0 +1,2 @@
+# the page's build tools (npm install puts them back)
+node_modules/

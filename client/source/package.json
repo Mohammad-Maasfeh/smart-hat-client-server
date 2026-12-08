@@ -1,0 +1,14 @@
+{
+  "name": "smart-hat-client-source",
+  "private": true,
+  "description": "Source of client/index.html. Not needed to run the page: index.html is already built. Rebuild with: npm install, then npm run build.",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "postprocessing": "6.39.6",
+    "three": "0.187.0"
+  }
+}

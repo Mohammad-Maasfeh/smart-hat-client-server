@@ -1,0 +1,173 @@
+SMART HAT, CLIENT-SERVER VERSION: HOW TO RUN IT
+================================================
+
+The hat (Arduino UNO R4 WiFi) is the SERVER: it reads the 8 sensors, drives the
+8 motors and answers small web requests. The web page (client/index.html) is the
+CLIENT: it shows the hat live and sends commands. They meet on a phone hotspot.
+
+What is in this folder
+  arduino/smart_hat_8way/smart_hat_8way.ino   the hat's program
+  arduino/smart_hat_8way/arduino_secrets.h    the hotspot name and password
+  matlab/smart_hat_matlab.m                   the MATLAB program (a second client, like the page)
+  client/index.html                           the web page (one file, works offline)
+  client/LICENSES.txt                         licences of the bundled libraries and fonts
+  client/source/                              the page's source; NOT needed to run it
+
+
+1. ONE-TIME SET-UP IN THE ARDUINO IDE
+-------------------------------------
+- Boards Manager: "Arduino UNO R4 Boards" (gives WiFiS3 and Arduino_LED_Matrix).
+- Library Manager: "Adafruit PWM Servo Driver Library" (already installed on this
+  laptop; install it on any other one).
+- Nothing else is needed.
+
+
+2. SET THE HOTSPOT NAME AND PASSWORD
+------------------------------------
+Open arduino/smart_hat_8way/arduino_secrets.h and replace both CHANGE_ME:
+
+    #define SECRET_SSID "CHANGE_ME"     <- the hotspot's name, exactly as the phone shows it
+    #define SECRET_PASS "CHANGE_ME"     <- its password
+
+Or let the page do it: in "The two programs that run the hat", type the hotspot's
+name and password and press "Download the Arduino folder". You get
+smart_hat_8way.zip: the folder the Arduino IDE expects, with arduino_secrets.h
+already filled in. What you type stays on the laptop: nothing is sent anywhere.
+
+The hotspot must be 2.4 GHz: the UNO R4 WiFi cannot join 5 GHz.
+  - iPhone: Settings > Personal Hotspot > turn on "Maximise Compatibility".
+  - Android: Hotspot settings > AP band > 2.4 GHz.
+
+
+3. UPLOAD
+---------
+- Open arduino/smart_hat_8way/smart_hat_8way.ino in the Arduino IDE.
+- Tools > Board > Arduino UNO R4 WiFi, and pick its port.
+- Upload.
+At power-up the motors pulse once, M1 to M8 in order. After that each sensor
+drives the motor under it.
+
+
+4. READ THE HAT'S IP ADDRESS
+----------------------------
+- Turn on the phone hotspot.
+- Open Tools > Serial Monitor at 115200 baud. After a few seconds it prints:
+      Wi-Fi: connected. Hat IP address: 192.168.x.x
+- The hat's LED matrix also scrolls the same address. (Three dots on the matrix
+  mean it is still joining.)
+The Serial Monitor also prints the 8 distances and 8 motor strengths four times
+a second, so the hat can be tested with no web page at all.
+
+
+5. OPEN THE PAGE
+----------------
+- Join the SAME hotspot from the laptop (or the phone).
+- Double-click client/index.html. No internet, no server and no install needed.
+- Type the IP from step 4 into "Hat IP" and press "Connect to the hat".
+- The dot at the top turns green and says "Live". Latency and the hat's loop
+  time show beside it.
+If the browser asks to allow access to devices on the local network, press Allow
+(Chrome and Edge may ask this the first time the page talks to the hat). If it
+was refused by mistake, click the icon left of the address bar and allow it there.
+
+Without a hat the page runs a simulation, with a 30 s demo ("Play the 30 s demo").
+
+On a phone: copy index.html to the phone (it is one file) and open it in the
+browser, or open it from the laptop's shared folder. The phone must be on the
+hotspot too; the phone that makes the hotspot also works.
+
+
+6. WHAT THE PAGE CAN DO
+-----------------------
+- On opening, the camera flies in to the hat, the sensors wake M1 to M8 one by
+  one, and the labels fade in (about 6 s). With "reduce motion" turned on in the
+  computer's settings it opens straight on the final view, with nothing moving.
+- Three views, under the hat: Orbit (the default), Top-down (a radar seen
+  from above) and Wearer (from inside the hat, looking out). Keys 1, 2 and 3 do the
+  same. To open the page in one view, add it to the address:
+  index.html#view=top   or   index.html#view=wearer
+- Drag sideways on the 3D hat to turn it; double-click to put it back.
+- The round button beside the views pauses the 3D animation (the readings
+  keep updating).
+- If the computer cannot draw 3D, the page draws the same sensors flat, from
+  above, and everything else works the same.
+- Click a sensor's zone (or its row) to see its distance, the last 10 s, its
+  wiring and a "Test motor" button.
+- "Alert distance" slider: 30 to 200 cm. Motors are still beyond it.
+- "Pause vibration": stops every motor while the sensors keep measuring. The hat
+  turns the motors back on by itself 10 s after the page stops asking (so a
+  closed laptop never leaves the wearer without warnings).
+- "Test motors M1 to M8": replays the start-up pulse.
+
+Further down the page, four more parts:
+- "Five engineers, one hat": a 3D workshop where five stick-figure engineers
+  build and test the hat, in six steps: the program goes onto the board, the
+  motors buzz M1 to M8, the hat joins the phone hotspot, readings stream five
+  times a second, a hand at 25 cm makes motor M1 buzz, and the team tunes the
+  alert distance. Play and pause it, pick a step, or click an engineer to jump
+  to the step they lead. With "reduce motion" it shows a still picture of each
+  step.
+- "How this page talks to the hat": the laptop, the phone hotspot and the hat,
+  with every question (GET /data) and answer (200 OK + JSON) drawn as a dot
+  travelling between them, and how many answers arrive each second.
+- "Ask the hat yourself": one button for each of the hat's four addresses
+  (section 8). Beside them (under them on a phone) is the hat's newest answer,
+  line by line with what each line means, then exactly as the hat sends it.
+- "The two programs that run the hat": the Arduino program and the MATLAB
+  program, with their plain-English comments, a list of their sections (click
+  one to jump to it), a Copy button, and the two downloads.
+
+
+7. THE MATLAB PROGRAM (a second client, optional)
+--------------------------------------------------
+matlab/smart_hat_matlab.m does in MATLAB what the page does: it asks the hat
+for /data about 5 times a second and shows a radar of the 8 sensors, a table of
+the distances and motor strengths, a slider for the alert distance, and buttons
+that buzz the motors and pause the vibration. It uses only the hat's four web
+addresses (section 8); it does not change the hat's program.
+- It needs a recent MATLAB (the window is built with uifigure and uigridlayout).
+  No toolbox: webread, which asks the hat and reads its JSON, is part of MATLAB.
+- Join the hat's hotspot from the laptop, as in step 5.
+- Open smart_hat_matlab.m, write the hat's IP (step 4) in HAT_IP at the top,
+  and press Run. Close the window to stop.
+- If three answers in a row are missed, it prints what to check.
+(The page's "Download the MATLAB file" button gives the same file.)
+
+
+8. THE HAT'S HTTP API (port 80, all GET, JSON answers, CORS open)
+-----------------------------------------------------------------
+  /data                 distances, motor states and strengths, alert distance,
+                        pause, uptime and loop time
+  /test?m=1 ... m=8     buzz one motor for 0.5 s   (m=all: the start-up pulse)
+  /settings?alert=100   set the alert distance (30 to 200 cm)
+  /pause?on=1           pause the motors (on=0 resumes)
+Try one in any browser on the hotspot, for example  http://192.168.x.x/data
+
+
+9. THE HAT WITHOUT WI-FI
+------------------------
+At the top of smart_hat_8way.ino:
+    #define USE_WIFI true     server + web page
+    #define USE_WIFI false    the plain hat, no Wi-Fi at all
+The hat logic is the same in both. With true, the hat still works if the hotspot
+is missing or drops: Wi-Fi never stops the sensors or the motors.
+
+
+10. IF SOMETHING GOES WRONG
+--------------------------
+- Page says "Reconnecting": the laptop is not on the hat's hotspot, or the IP is
+  wrong. Check step 4 again (the IP can change when the hotspot restarts).
+- Serial Monitor says "Wi-Fi: not joined yet": check the name and password, and
+  that the hotspot is 2.4 GHz.
+- "Wi-Fi: an update of the Wi-Fi firmware is available": optional; in the IDE,
+  Tools > Firmware Updater.
+- A distance shows "err": that sensor does not answer; check its 4 wires.
+
+
+11. CHANGING THE PAGE (only if you edit client/source)
+------------------------------------------------------
+Needs Node.js. In client/source:  npm install   then   npm run build
+That writes a new client/index.html, with the current smart_hat_8way.ino and
+smart_hat_matlab.m read in from their folders (arduino_secrets.h is never read). npm install fetches three.js, postprocessing
+and esbuild (the internet is needed once, for this step only; the built page
+never needs it).
