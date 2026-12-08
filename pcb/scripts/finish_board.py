@@ -3,6 +3,8 @@
 #   "<KiCad>/bin/python.exe" finish_board.py <board.kicad_pcb> --vias     after add_gnd_stitching_vias
 #
 # After routing:
+#  - the hand-routed M4 track is locked, so Freerouting sees it as fixed copper; the session import can then
+#    add a second copy of it on top of the first: exact duplicate segments are removed.
 #  - GND pours: thermal reliefs only on through-hole pads (easier hand soldering), SMD pads joined solid.
 #  - thermal spokes 0.5 mm wide; a pad counts as connected with 1 spoke when tracks block the others
 #    (every such pad also has a track to GND).
@@ -26,6 +28,18 @@ def fill():
 
 
 if "--vias" not in sys.argv:
+    seen, dup = set(), []
+    for t in board.GetTracks():
+        if t.GetClass() != "PCB_TRACK":
+            continue
+        a, c = (t.GetStart().x, t.GetStart().y), (t.GetEnd().x, t.GetEnd().y)
+        key = (t.GetNetname(), t.GetLayer(), t.GetWidth(), min(a, c), max(a, c))
+        if key in seen:
+            dup.append(t)
+        seen.add(key)
+    for t in dup:
+        board.Remove(t)
+    print("duplicate track segments removed:", len(dup))
     for zone in board.Zones():
         if zone.GetNetname().endswith("GND"):
             zone.SetPadConnection(pcbnew.ZONE_CONNECTION_THT_THERMAL)

@@ -65,7 +65,7 @@ for j in ('J31', 'J32'):
 expect += [('J1', 'A9', 'VIN_RAW', 'USB-C VBUS'), ('J2', '1', 'VIN_RAW', 'terminal +'), ('J2', '2', 'GND', 'terminal -'),
            ('F1', '1', 'VIN_RAW', 'fuse in'), ('F1', '2', 'VIN_F', 'fuse out'), ('Q1', '3', 'VIN_F', 'Q1 drain'),
            ('Q1', '2', 'VIN_P', 'Q1 source'), ('Q2', '2', 'VIN_P', 'Q2 source'), ('Q2', '3', '5V_RAIL', 'Q2 drain = 5 V rail'),
-           ('SW1', '2', 'SW_CTRL', 'switch common'), ('SW1', '1', 'GND', 'switch ON side'), ('J3', '1', 'SW_CTRL', 'shell switch'),
+           ('J3', '1', 'SW_CTRL', 'shell switch'),
            ('J3', '2', 'GND', 'shell switch'), ('R1', '1', 'CC1', 'CC1 5.1k'), ('R2', '1', 'CC2', 'CC2 5.1k')]
 for c in ('C2', 'C3', 'C4', 'C6'):
     expect += [(c, '1', '5V_RAIL', c + ' on the rail'), (c, '2', 'GND', c + ' to GND')]

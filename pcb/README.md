@@ -3,9 +3,19 @@
 > **Design concept: not yet manufactured or tested.**
 
 A shield for our Arduino UNO R4 WiFi. It would take the place of the Perma-Proto board and the loose wires: the
-ULN2803A, the PCA9685 module, the bulk capacitors, an on/off switch, the 5 V and GND rails, and 8 sensor plugs
-and 8 motor plugs round the edge in hat order. The R4 keeps running `arduino/smart_hat_8way` with the same
-pins. The Raspberry Pi 5 stays beside the board, on a USB cable to the R4.
+ULN2803A, the PCA9685 module, the bulk capacitors, the plug for the on/off switch on the hat shell, the 5 V and
+GND rails, and 8 sensor plugs and 8 motor plugs round the edge in hat order. The R4 keeps running
+`arduino/smart_hat_8way` with the same pins. The Raspberry Pi 5 stays beside the board, on a USB cable to the R4.
+
+## What this PCB does
+
+- Replaces our hand-soldered Perma-Proto board and loose wires with one printed board that plugs onto the Arduino UNO R4 WiFi.
+- Each sensor (S1 to S8) and each motor (M1 to M8) plugs into its own labelled, keyed socket: no soldering, no wrong order.
+- Nothing comes loose when the hat moves on someone's head.
+- Smaller and neater inside the hat.
+- A broken sensor or motor is swapped in seconds by unplugging it.
+- Anyone can build an identical hat from the same file.
+- Next to a Raspberry Pi 5 that runs our computer vision, the hat no longer needs a laptop.
 
 ![The shield in 3D, seen from the front left](exports/smart_hat_shield_3d_iso.png)
 
@@ -23,6 +33,7 @@ How it works, the power budget, the parts list with prices and what to check: **
 | `exports/smart_hat_shield.glb` | 3D model of the board with its parts (any glTF viewer) |
 | `exports/smart_hat_shield_3d_*.png` | 3D pictures: top, bottom, three-quarter view |
 | `exports/smart_hat_shield_kicad.zip` | The KiCad project and the Gerbers in one download |
+| `exports/smart_hat_shield_fit_check_1to1.pdf` | A 1:1 print of the outline, the UNO R4 headers, the mounting holes and the PCA9685 sockets, with the two real boards' outlines: print it at 100 % and lay our R4 and PCA9685 module on it |
 | `exports/erc_report.json`, `drc_report.json` | The last electrical and design rule check reports |
 | `exports/web/` | Light copies for the web page (a gzip 3D model and two pictures) |
 | `design/DESIGN_NOTE.md` | The design note |
@@ -33,10 +44,10 @@ How it works, the power budget, the parts list with prices and what to check: **
 | Check | Result |
 |---|---|
 | ERC (schematic) | 0 errors, 0 warnings |
-| Netlist check (`scripts/check_netlist.py`, 161 checks against the pin table) | 161 passed |
+| Netlist check (`scripts/check_netlist.py`, 159 checks against the pin table) | 159 passed |
 | DRC (board) | 0 errors, 0 warnings, 0 unconnected, 0 differences from the schematic |
-| Board | 100 × 84 mm, 2 layers, 69 footprints |
-| Estimated cost | about $26 per hat in new parts (see the design note) |
+| Board | 100 × 84 mm, 2 layers, 68 footprints |
+| Estimated cost | about $24 per hat in new parts (see the design note) |
 
 ## Open it
 
@@ -62,10 +73,11 @@ bash scripts/build_all.sh exports    # only the exports, from the saved files
 | `build_schematic.py` | lists the KiCAD-MCP-Server calls that draw the schematic (every part, net label, MPN) |
 | `build_board.py` | lists the calls that make the board: outline, placement, rules, net classes, labels, pre-routed tracks, ground pours |
 | `mcp_call.mjs` | a small MCP client: starts KiCAD-MCP-Server and runs a list of its tools in order |
-| `finish_board.py` | KiCad Python: thermal reliefs, removes stitching vias that join only loose copper |
+| `finish_board.py` | KiCad Python: thermal reliefs, removes duplicate track segments and stitching vias that join only loose copper |
 | `check_netlist.py` | checks the netlist against the pin table of `smart_hat_8way` |
 | `set_title_block.py` | writes the schematic's title block |
 | `web_assets.py` | makes the light 3D model and pictures for the web page |
+| `fit_check.py` | KiCad Python: the board stripped to its outline, UNO headers, holes and PCA9685 sockets, plus the R4 and module outlines, for the 1:1 print |
 | `build_all.sh` | runs all of the above, then ERC, DRC and the exports, and stops on any error |
 
 Needs: KiCad 10 (kicad-cli and its Python), Node.js 18+, Python 3.11+ with numpy, Pillow and PyMuPDF, Java 25
@@ -102,6 +114,7 @@ The server was written for KiCad 9. With KiCad 10.0.8 these needed a way round:
 | `refill_zones` is marked as prone to crash | `kicad-cli pcb drc --refill-zones --save-board` refills |
 | `autoroute` could not find Java | `mcp_call.mjs` puts `JAVA_HOME/bin` first on the server's PATH |
 | Freerouting narrows wide tracks to fit between pins | power and motor nets are routed first, in their own pass, and motor M4 is drawn by hand with `route_trace` |
+| A net left out of an `autoroute` pass reaches Freerouting only as thin keepouts, which a route can still cross | the hand-drawn M4 track is locked and routed with the power and motor nets, so Freerouting sees it as fixed copper |
 | `add_gnd_stitching_vias` can join two loose pieces of pour, which DRC then reports | `finish_board.py` removes every ground via that is not on the main ground |
 | `search_symbols` timed out; there is no title-block tool | symbols are named directly; `set_title_block.py` writes the title block |
 

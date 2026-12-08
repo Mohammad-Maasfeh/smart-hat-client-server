@@ -54,13 +54,27 @@ node "$HERE/mcp_call.mjs" "$WORK/new_board.json" > /dev/null
 python "$HERE/build_board.py" "$BRD" > "$WORK/board_calls.json"
 node "$HERE/mcp_call.mjs" "$WORK/board_calls.json" > "$WORK/board_out.txt" || { grep -B1 -A3 'ERROR\|EXCEPTION' "$WORK/board_out.txt"; exit 1; }
 echo "board placed"
+# lock the hand-routed M4 track: routed with the power and motor nets below, it then reaches Freerouting as
+# fixed copper that the other motor lines must go round (a left-out net only reaches it as thin keepouts)
+"$KPY" - "$BRD" <<'PY'
+import sys
+import pcbnew
+b = pcbnew.LoadBoard(sys.argv[1])
+n = 0
+for t in b.GetTracks():
+    if t.GetNetname() == "/M4_NEG":
+        t.SetLocked(True)
+        n += 1
+b.Save(sys.argv[1])
+print("M4 track locked:", n, "segments")
+PY
 
 echo "== 4. routing with Freerouting (MCP autoroute): power + motor nets first, then the signals"
-POWER_MOTOR='"/5V_RAIL","/GND","/VIN_RAW","/VIN_F","/VIN_P","/M1_NEG","/M2_NEG","/M3_NEG","/M5_NEG","/M6_NEG","/M7_NEG","/M8_NEG"'
+POWER_MOTOR='"/5V_RAIL","/GND","/VIN_RAW","/VIN_F","/VIN_P","/M1_NEG","/M2_NEG","/M3_NEG","/M4_NEG","/M5_NEG","/M6_NEG","/M7_NEG","/M8_NEG"'
 printf '[{"tool":"open_project","args":{"filename":"%s"}},
  {"tool":"autoroute","args":{"boardPath":"%s","maxPasses":40,"timeout":500,"routeNets":[%s]}},
  {"tool":"save_board","args":{}},
- {"tool":"autoroute","args":{"boardPath":"%s","maxPasses":40,"timeout":500,"excludeNets":[%s,"/M4_NEG"]}},
+ {"tool":"autoroute","args":{"boardPath":"%s","maxPasses":40,"timeout":500,"excludeNets":[%s]}},
  {"tool":"save_board","args":{}}]' "$BRD" "$BRD" "$POWER_MOTOR" "$BRD" "$POWER_MOTOR" > "$WORK/route.json"
 node "$HERE/mcp_call.mjs" "$WORK/route.json" > "$WORK/route_out.txt" || { grep -A5 'ERROR\|EXCEPTION' "$WORK/route_out.txt"; exit 1; }
 grep -o '"message": "Autoroute[^"]*"' "$WORK/route_out.txt"
@@ -128,4 +142,8 @@ print("zips:", ", ".join("%s %.0f kB" % (n, os.path.getsize(os.path.join(out, n)
 PY
 # light copies for the web page (pcb/exports/web): the 3D board as a small gzip GLB, two pictures
 python "$HERE/web_assets.py" "$OUT"
+# the 1:1 fit-check print: outline, UNO R4 headers and holes, the PCA9685 sockets, the two real boards' outlines
+"$KPY" "$HERE/fit_check.py" "$BRD" "$WORK/fit_check.kicad_pcb"
+"$KCLI" pcb export pdf --mode-single --layers Edge.Cuts,F.Cu,B.Cu,F.Fab,B.Fab,User.Comments --drill-shape-opt 2 \
+  --scale 1 --black-and-white --include-border-title -o "$OUT/smart_hat_shield_fit_check_1to1.pdf" "$WORK/fit_check.kicad_pcb" > /dev/null
 ls -la "$OUT" "$OUT/web"

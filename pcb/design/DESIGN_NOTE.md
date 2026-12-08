@@ -4,7 +4,7 @@
 
 This note explains the PCB in [`../kicad`](../kicad): what it is, how it is powered, what it costs and what is
 still unknown. The files it describes are in [`../exports`](../exports) (schematic PDF, Gerbers, BOM, 3D model,
-interactive BOM).
+interactive BOM, and a 1:1 fit-check print).
 
 ## 1. What the board is
 
@@ -22,8 +22,9 @@ On the board:
   order (S1 at the front, clockwise from above), each named on the silkscreen. Each motor plug sits next to its
   sensor's plug.
 - The power input: USB-C (J1) **or** a 2-pin screw terminal (J2), a 1.5 A resettable fuse, reverse-polarity
-  protection, an on/off switch, 3 × 100 µF bulk capacitors spread near the motor plugs, a green ON light and
-  three test pads (5V, GND, 5V UNO).
+  protection, the on/off transistor with its plug J3 for the one on/off switch (the rocker switch on the hat
+  shell, as on our hat today; there is no switch on the board), 3 × 100 µF bulk capacitors spread near the
+  motor plugs, a green ON light and three test pads (5V, GND, 5V UNO).
 - 4 M3 holes in the same places as the UNO's holes.
 
 Each sensor's VCC goes straight to the 5 V rail and its GND to the ground plane (no splitters). Trig and Echo
@@ -46,7 +47,7 @@ flowchart LR
   PI -- "USB cable: power + serial" --> R4["Arduino UNO R4 WiFi<br/>runs smart_hat_8way<br/>(the shield sits on top)"]
   P2 -- "USB-C J1 or screw terminal J2" --> IN
   subgraph SHIELD["Smart Hat shield (this PCB)"]
-    IN["5 V in"] --> F1["Fuse 1.5 A"] --> Q1["Reverse-polarity FET Q1"] --> Q2["ON/OFF FET Q2<br/>switch SW1 or J3 drives its gate"] --> RAIL["5V_RAIL<br/>3 × 100 µF"]
+    IN["5 V in"] --> F1["Fuse 1.5 A"] --> Q1["Reverse-polarity FET Q1"] --> Q2["ON/OFF FET Q2<br/>the shell switch on J3 drives its gate"] --> RAIL["5V_RAIL<br/>3 × 100 µF"]
     PCA["PCA9685 module<br/>plugged in upside down"] -- "CH0-CH7" --> ULN["ULN2803A"]
     RAIL --> SPL["Sensor plugs S1-S8<br/>JST XH 4-pin"]
     RAIL --> MPL["Motor plugs M1-M8<br/>JST XH 2-pin"]
@@ -87,9 +88,10 @@ screw terminal unused.
 - **Bank port 2 → shield.** USB-C J1 (5.1 kΩ on CC1 and CC2, so a USB-C source turns its 5 V on) or the screw
   terminal J2 → fuse F1 → Q1 (P-channel FET wired as reverse-polarity protection) → Q2 (P-channel FET, the
   on/off switch) → 5V_RAIL → motors, sensors, ULN COM, ON light.
-- The slide switch SW1 is rated only 100 mA, so it never carries the motor current: it only pulls Q2's gate to
-  ground through R5 (22 kΩ). R4 (100 kΩ) holds Q2 off when the switch is open. J3 is for a second switch on the
-  hat shell; either switch closed turns the rail on.
+- There is one on/off switch: the rocker switch on the hat shell, on a 2-pin cable to J3 (as on our hat
+  today). It never carries the motor current: it only pulls Q2's gate to ground through R5 (22 kΩ), about
+  0.2 mA, so any small on/off switch will do. R4 (100 kΩ) holds Q2 off when the switch is open, and also when
+  nothing is plugged into J3, so the board is off until its switch is connected and closed.
 - The R4's own 5 V pin only feeds the PCA9685's logic (5V_UNO). It never touches the motor rail, so a motor
   surge cannot reset the R4.
 
@@ -130,15 +132,15 @@ What this means:
 ## 5. The board
 
 - **Size:** 100 × 84 mm octagon (18 mm corners cut off), 2 copper layers, 1.6 mm FR-4.
-- **Parts:** 69 footprints (62 parts to buy, a DIP socket, 4 mounting holes and 3 test pads).
+- **Parts:** 68 footprints (61 parts to buy, a DIP socket, 4 mounting holes and 3 test pads).
 - **Placement:** sensor and motor plugs round the edge in hat order; the ULN2803A near the PCA9685's PWM pins
   (each motor line runs from the ULN to its plug); the power parts together in the back-left corner, next to
   USB-C and the screw terminal; one 100 µF capacitor near each group of motor plugs.
 - **Routing:** Freerouting, then cleaned up by script. Net classes: power (5V_RAIL, input, GND) 1.0 mm, motor
-  lines 0.6 mm, signals 0.3 mm. Ground pours on both sides, joined by 70 stitching vias. Thermal reliefs only
+  lines 0.6 mm, signals 0.3 mm. Ground pours on both sides, joined by 58 stitching vias. Thermal reliefs only
   on through-hole pads (easier hand soldering).
 - **Checks:** ERC 0 errors, 0 warnings. DRC 0 errors, 0 warnings, 0 unconnected, 0 differences from the
-  schematic. A script also checks 161 netlist facts (every sensor pin, PCA channel, ULN pin and motor plug)
+  schematic. A script also checks 159 netlist facts (every sensor pin, PCA channel, ULN pin and motor plug)
   against the table in section 3.
 - **Height:** the shield sits about 11 mm above the R4 (the R4's female headers plus the male header's plastic).
   Clip the through-hole leads flush on the bottom so nothing touches the R4's parts.
@@ -159,7 +161,6 @@ the prices come from one distributor only. Every MPN is also stored in the schem
 | 9 | J21–J28, J3 | JST XH header, 2 pins, vertical | JST | B2B-XH-A(LF)(SN) | 0.10 | 0.90 |
 | 1 | J1 | USB-C receptacle, power only, 1.9 mm pegs | GCT | USB4125-GF-A-0190 | 0.61 | 0.61 |
 | 1 | J2 | Screw terminal, 2 pins, 5.08 mm | Phoenix Contact | 1715721 | 1.16 | 1.16 |
-| 1 | SW1 | Slide switch SPDT (drives Q2's gate only) | C&K | OS102011MS2QN1 | 0.85 | 0.85 |
 | 2 | Q1, Q2 | P-channel MOSFET, 30 V, SOT-23 | Alpha & Omega | AO3401A | 0.52 | 1.04 |
 | 1 | F1 | Resettable fuse 1.5 A hold, 8 V, 1812 | Bourns | MF-MSMF150/8X-2 | 0.64 | 0.64 |
 | 3 | C2–C4 | 100 µF 10 V electrolytic, 5 mm | Panasonic | EEU-FR1A101 | 0.39 | 1.17 |
@@ -177,7 +178,7 @@ the prices come from one distributor only. Every MPN is also stored in the schem
 | 3 | C1, C6, C7 | 100 nF X7R 0603 | Yageo | CC0603KRX7R9BB104 | 0.14 | 0.42 |
 | 1 | C5 | 10 µF X5R 0805 | Murata | GRM21BR61E106KA73L | 0.17 | 0.17 |
 | 1 | D1 | Green LED 0805 | Lite-On | LTST-C171GKT | 0.15 | 0.15 |
-| | | | | | **Board parts** | **17.62** |
+| | | | | | **Board parts** | **16.77** |
 
 ### Cable ends (on the sensor and motor wires)
 
@@ -198,15 +199,27 @@ was not run).
 
 ### Estimated cost
 
-About **$26 per hat** (board parts $17.62 + cable parts $6.41 + one fifth of the $2 PCB order), plus shipping
-and tax. Not counted because the team already has them: UNO R4 WiFi (ABX00087, $27.50), the PCA9685 module
-(Adafruit 815 layout, $14.95), the Pi 5, the webcam, the 8 HC-SR04 and the 8 motors.
+About **$24 per hat** (board parts $16.77 + cable parts $6.41 + one fifth of the $2 PCB order = $23.58), plus
+shipping and tax. The shell's own on/off switch is not counted: the hat already has it. Not counted because the
+team already has them: UNO R4 WiFi (ABX00087, $27.50), the PCA9685 module (Adafruit 815 layout, $14.95), the
+Pi 5, the webcam, the 8 HC-SR04 and the 8 motors.
 
 ## 7. Check before ordering
 
-1. **PCA9685 module geometry.** The sockets follow the Adafruit 815 drawing (62.5 × 25.4 mm). If our module is a
-   clone, measure its pin rows. Also check that the module's own parts face down without hitting U1 or the
-   capacitors.
+1. **PCA9685 module fit.** The sockets J31 to J34 follow Adafruit 815's own board file [11]: the two 6-pin
+   rows 58.42 mm apart, pins in the order V+, VCC, SDA, SCL, OE, GND, and CH0 to CH7 in the row level with V+
+   (CH0 5.08 mm and CH4 17.78 mm from it). The board is 62.2 × 25.4 mm (Adafruit gives 2.5" × 1" [12]). Print
+   `exports/smart_hat_shield_fit_check_1to1.pdf` on A4 at 100 % (its 50 mm bar must measure 50 mm), lay our R4
+   and our module on it, and check on the module:
+   - the 6-pin headers are **straight** (not right-angle, as on many clones) and their pins come out of the
+     **component side**, the same side as the servo headers. Soldered for a breadboard (pins out of the bottom),
+     they would point up when the module is turned over;
+   - the pin names next to the 6-pin rows read GND, OE, SCL, SDA, VCC, V+, and the rows are 58.4 mm apart;
+   - nothing on the component side is taller than about 10 mm: those parts hang into the 11 mm gap above the
+     shield (the 8.5 mm tall sockets [13] plus the module header's 2.5 mm plastic). Measure the terminal block;
+     a big capacitor in the module's C2 place would not fit;
+   - with the 3 × 4 servo headers soldered on, their V+ and GND pins hang down about 0.7 mm from the edge of
+     U1's socket (on paper): check with the real parts.
 2. **R4 clearances.** The R4's USB-C and DC jack sit under the shield's left side, about 15 mm in from its
    edge. The Pi's cable plugs into that USB-C in the 11 mm gap between the boards, so it needs a slim plug.
    The jack's height is not in Arduino's drawings: check with the real boards that no lead on the shield's
@@ -254,6 +267,14 @@ How to rebuild everything: see [`../README.md`](../README.md).
 8. Adafruit 1201, Vibrating Mini Motor Disc: https://www.adafruit.com/product/1201
 9. Cytron HC-SR04 user's manual: https://embedded.fel.cvut.cz/sites/default/files/kurzy/lpe/ultrasonic_hc-sr04/HCSR04_DS_Cytron.pdf
 10. TI ULN2803A datasheet (V_CE(sat) 0.9 V typ at 100 mA): https://www.ti.com/document-viewer/ULN2803A/datasheet
+11. Adafruit's board files for the 815 (Eagle, rev C and the older file agree on every position used here):
+    https://github.com/adafruit/Adafruit-16-Channel-PWM-Servo-Driver-PCB
+12. Adafruit 815, 16-Channel 12-bit PWM/Servo Driver (size 2.5" × 1"): https://www.adafruit.com/product/815
+13. DigiKey, Würth Elektronik 61300611821 (insulation height 8.50 mm):
+    https://www.digikey.com/en/products/detail/w%C3%BCrth-elektronik/61300611821/16608482
+14. Arduino UNO R4 WiFi datasheet (board 68.58 × 53.34 mm, hole positions):
+    https://docs.arduino.cc/resources/datasheets/K000007_R4-datasheet.pdf
 
 Found in only one source, so treat with care: the R4's current figures [7], the webcam's (none published), the
-DigiKey prices (Mouser did not load), and the 55 °C/W thermal figure for the ULN2803A family.
+DigiKey prices (Mouser did not load), the 55 °C/W thermal figure for the ULN2803A family and the sockets'
+8.50 mm height [13].

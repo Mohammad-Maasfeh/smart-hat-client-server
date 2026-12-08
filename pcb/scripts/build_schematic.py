@@ -67,14 +67,12 @@ batch([
     part("Device:R", "R4", "100k", R0603, 154.94, 60.96, {"1": "VIN_P", "2": "Q2_G"}),
     part("Device:C", "C1", "100nF", C0603, 165.1, 60.96, {"1": "VIN_P", "2": "Q2_G"}),
     part("Device:R", "R5", "22k", R0603, 177.8, 60.96, {"1": "Q2_G", "2": "SW_CTRL"}),
-    # on-board slide switch (common = pin 2). Pin 1 side = ON (gate pulled to GND).
-    part("Switch:SW_SPDT", "SW1", "ON/OFF", "Button_Switch_THT:SW_Slide_SPDT_Straight_CK_OS102011MS2Q", 203.2, 93.98, {"2": "SW_CTRL", "1": "GND"}),
-    # the same switch job for the rocker switch on the hat shell (in parallel with SW1)
-    part("Connector_Generic:Conn_01x02", "J3", "EXT SWITCH", XH2, 243.84, 93.98, {"1": "SW_CTRL", "2": "GND"}),
+    # the one ON/OFF switch: the rocker switch on the hat shell, on a cable to J3 (as on our hat today).
+    # Closed, it pulls Q2's gate to GND (ON); open, or with no cable in J3, R4 keeps Q2 off (OFF).
+    part("Connector_Generic:Conn_01x02", "J3", "ON/OFF (shell switch)", XH2, 243.84, 93.98, {"1": "SW_CTRL", "2": "GND"}),
     part("power:PWR_FLAG", "#FLG01", "PWR_FLAG", "", 25.4, 109.22, {"1": "VIN_RAW"}),
 ])
-nc("SW1", "3")
-text("J1 or J2: use ONE input cable, from power bank port 2.\nSW1 or the shell switch on J3 turns the 5 V rail on (either one closed = ON).", 60, 104, 1.5)
+text("J1 or J2: use ONE input cable, from power bank port 2.\nJ3: the ON/OFF switch on the hat shell. Closed = ON; open or unplugged = OFF.", 60, 104, 1.5)
 
 # ---------------------------------------------------------------- 2. UNO R4 WiFi headers
 text("2. ARDUINO UNO R4 WiFi HEADERS (pins as in smart_hat_8way)", 15, 130, 2.2, True)
@@ -213,7 +211,6 @@ MPN = {
     "R4": ("Stackpole", "RMCF0603FT100K"),
     "C1": ("Yageo", "CC0603KRX7R9BB104"), "C6": ("Yageo", "CC0603KRX7R9BB104"), "C7": ("Yageo", "CC0603KRX7R9BB104"),
     "R5": ("Yageo", "RC0603FR-0722KL"),
-    "SW1": ("C&K", "OS102011MS2QN1"),
     "J3": ("JST", "B2B-XH-A(LF)(SN)"),
     "J4": ("Wurth Elektronik", "61301011121"),
     "J5": ("Wurth Elektronik", "61300811121"), "J6": ("Wurth Elektronik", "61300811121"),

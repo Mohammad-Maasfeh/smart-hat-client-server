@@ -10,9 +10,9 @@ REV = "0.1 concept"
 COMPANY = "Smart Hat team"
 COMMENTS = [
     "Design concept: not yet manufactured or tested",
-    "Check before ordering. Replaces the Perma-Proto board and the loose wires.",
+    "Replaces the Perma-Proto board and the loose wires.",
     "Pins as smart_hat_8way: S1 D2/D3 ... S6 D13/D12, S7 A0/A1, S8 A2/A3.",
-    "Bank port 1 -> Pi 5 -> USB -> UNO R4. Bank port 2 -> J1/J2 -> switch -> 5V_RAIL.",
+    "Bank port 1 -> Pi 5 -> R4. Port 2 -> J1/J2 -> J3 shell switch -> 5V_RAIL.",   # short: it must fit the block
 ]
 
 path = sys.argv[1]

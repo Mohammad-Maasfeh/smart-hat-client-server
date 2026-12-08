@@ -118,8 +118,7 @@ put("R3", 33.8, 74.9)               # Q1 gate to GND
 put("R4", 34.3, 68.5)               # Q2 gate pull-up (OFF by default)
 put("C1", 38.5, 67.45)              # soft start
 put("R5", 42.0, 69.0)               # Q2 gate to the switch
-put("SW1", 51.0, 70.4)              # slide switch ON/OFF
-put("J3", 47.5, 61.0, 0)            # EXT SWITCH: cable to the rocker switch on the hat shell
+put("J3", 47.5, 61.0, 0)            # ON/OFF: cable to the rocker switch on the hat shell (the only switch)
 put("C3", 63.0, 71.0)               # bulk 100 uF after the switch FET
 put("R6", 57.5, 61.5)
 put("D1", 61.0, 61.5, 180)          # green ON light
@@ -156,9 +155,7 @@ for text, x, y, size in labels:
     silk(text, x, y, size)
 silk("-", 45.42, 73.3, 0.8)
 silk("+", 52.0, 73.2, 0.8)
-silk("ON", 46.6, 70.4, 0.9)
-silk("OFF", 59.7, 70.4, 0.9)
-silk("EXT SW", 41.5, 61.0, 0.8)
+silk("ON/OFF", 41.5, 61.0, 0.8)
 silk("5V", 66.0, 58.6, 0.8)
 silk("GND", 70.0, 58.6, 0.8)
 silk("5V UNO", 74.0, 58.6, 0.8)
@@ -167,7 +164,6 @@ silk("for UNO R4 WiFi, rev 0.1 concept", 59.5, 45.2, 0.9)
 silk("PCA9685 module plugs on top, upside down", 46.0, 57.0, 0.8)
 silk("Design concept: not yet", 59.5, 47.1, 0.8)
 silk("manufactured or tested", 59.5, 48.4, 0.8)
-silk("Check before ordering.", 59.5, 49.7, 0.8)
 
 # ---------------------------------------------------------------- motor M4, routed by hand
 # Freerouting takes M4 (ULN OUT4 -> back-right corner) straight through two rows of 2.54 mm pins and
@@ -193,7 +189,7 @@ calls.append({"tool": "add_via", "quiet": True, "args": {"position": dict(zip("x
 # The edge connectors carry "Sn ..." / "Mn" labels, the 16 sensor resistors are all 470 ohm and the
 # small power parts sit close together, so their reference text goes to the assembly (F.Fab) layer
 # instead of the silkscreen. The BOM, the interactive BOM and the fab drawing still show them.
-TO_FAB = ["J1%d" % i for i in range(1, 9)] + ["J2%d" % i for i in range(1, 9)] +          ["R1%d" % i for i in range(1, 9)] + ["R2%d" % i for i in range(1, 9)] +          ["TP1", "TP2", "TP3", "R1", "R2", "R3", "R4", "R5", "C1", "C5", "Q1", "Q2", "SW1"]
+TO_FAB = ["J1%d" % i for i in range(1, 9)] + ["J2%d" % i for i in range(1, 9)] +          ["R1%d" % i for i in range(1, 9)] + ["R2%d" % i for i in range(1, 9)] +          ["TP1", "TP2", "TP3", "R1", "R2", "R3", "R4", "R5", "C1", "C5", "Q1", "Q2"]
 for ref in TO_FAB:
     calls.append({"tool": "move_footprint_text", "quiet": True, "args": {"reference": ref, "field": "reference", "layer": "F.Fab"}})
 REF_AT = {  # ref: (x, y, rotation) in shield mm
