@@ -10,7 +10,6 @@ What is in this folder
   arduino/smart_hat_8way/arduino_secrets.h    the hotspot name and password
   matlab/smart_hat_matlab.m                   the MATLAB program (a second client, like the page)
   client/index.html                           the web page (one file, works offline)
-  client/LICENSES.txt                         licences of the bundled libraries and fonts
   client/source/                              the page's source; NOT needed to run it
 
 

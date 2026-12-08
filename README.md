@@ -151,5 +151,4 @@ needs a recent MATLAB (the window uses `uifigure` and `uigridlayout`) and no too
 ## Change the page
 
 The page is built from `client/source` with Node.js: `npm install`, then `npm run build`. That writes a new
-`client/index.html`, with the current sketch and MATLAB program read in from their folders. Licences of the
-bundled libraries, fonts and icons are in [client/LICENSES.txt](client/LICENSES.txt).
+`client/index.html`, with the current sketch and MATLAB program read in from their folders.

@@ -28,7 +28,7 @@ jobs:
       - name: Put the page in _site
         run: |
           mkdir _site
-          cp client/index.html client/LICENSES.txt _site/
+          cp client/index.html _site/
           # "PCB design (concept)": the light 3D board and its picture, the schematic (PDF), the interactive BOM, the zips, the 1:1 fit-check print
           mkdir -p _site/pcb/web
           cp pcb/exports/web/board.glb.gz pcb/exports/web/board.webp _site/pcb/web/
