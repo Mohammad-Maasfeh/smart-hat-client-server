@@ -13,6 +13,7 @@ import './flow.js';              // "How this page talks to the hat": the questi
 import './team.js';              // "Five engineers, one hat": the 3D workshop
 import './code.js';              // "The two programs": the Arduino and MATLAB code, to read, copy and download
 import './future.js';            // "Future plan": the hat with our webcam (3D, built when it comes near) and the plan
+import './pcb.js';               // "PCB design (concept)": the shield in 3D (fetched when it comes near), its schematic and files
 
 const $ = (sel, root = document) => root.querySelector(sel);
 // the sections under the hero listen for these (document events): 'hat:state' every answer (real or made up),

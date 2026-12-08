@@ -1,2 +1,9 @@
 # the page's build tools (npm install puts them back)
 node_modules/
+# KiCad's own local files (window layout, caches, locks) and the MCP server's automatic backups
+*.kicad_prl
+fp-info-cache
+*.lck
+pcb/kicad/.mcp-backups/
+# the loose Gerber files the build makes on its way to the two zips (the zips are kept)
+pcb/exports/gerbers/

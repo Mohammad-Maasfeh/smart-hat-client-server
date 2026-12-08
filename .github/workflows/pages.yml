@@ -1,5 +1,6 @@
 # Publishes the web page (client/index.html) to GitHub Pages on every push to main.
-# Only the built page and its licence file are published, nothing else from the repo.
+# Only the built page, its licence file and the PCB concept's files the page links to (in pcb/) are
+# published, nothing else from the repo.
 name: Publish the page
 
 on:
@@ -28,6 +29,11 @@ jobs:
         run: |
           mkdir _site
           cp client/index.html client/LICENSES.txt _site/
+          # "PCB design (concept)": the light 3D board and pictures, the schematic, the interactive BOM, the zips
+          mkdir -p _site/pcb/web
+          cp pcb/exports/web/board.glb.gz pcb/exports/web/board.webp pcb/exports/web/schematic.webp _site/pcb/web/
+          cp pcb/exports/smart_hat_shield_schematic.pdf pcb/exports/smart_hat_shield_ibom.html \
+             pcb/exports/smart_hat_shield_kicad.zip pcb/exports/smart_hat_shield_gerbers.zip _site/pcb/
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
