@@ -910,8 +910,9 @@ footer.closing.g2 > .wrap > .group { align-self: stretch; }
 }
 
 /* ---------------------------------------------------------------- "PCB design (concept)" (pcb.js, pcb-scene.js)
-   One screen after the plan: the head (title, the warning, the line on what it is, four facts and the files),
-   then two frames: the 3D board (7 columns) and the schematic (5). The frames are the plan's 3D frame. */
+   Two screens after the plan. The first: the head (title, the warning, the line on what it is, four facts and
+   the files), then the 3D board (7 columns) with "What this PCB does" beside it (5). The second: the schematic,
+   the whole width. The frames are the plan's 3D frame. */
 .pcb__head { align-items: start; row-gap: var(--s-4); margin-bottom: var(--s-5); }
 .pcb__words { display: grid; gap: var(--s-3); align-content: start; justify-items: start; max-width: 760px; }
 .pcb__words .t-lead { margin: 0; }
@@ -932,22 +933,35 @@ footer.closing.g2 > .wrap > .group { align-self: stretch; }
   .pcb__words { grid-column: 1 / span 7; }
   .pcb__side { grid-column: 8 / span 5; }
 }
-/* the two frames: side by side on a wide screen, filling what the head leaves */
+/* the 3D board and the list: side by side on a wide screen, filling what the head leaves */
 .pcb__views { row-gap: var(--s-5); }
 .pcb__frame { margin: 0; min-height: 360px; }
 @media (min-width: 1024px) {
   .pcb__views { grid-template-rows: minmax(0, 1fr); }
   .pcb__frame { min-height: 0; }
   .pcb__frame--3d { grid-column: 1 / span 7; }
-  .pcb__frame--sch { grid-column: 8 / span 5; }
+  .pcb__does { grid-column: 8 / span 5; }
 }
-/* the 3D board: the picture first, the canvas over it once the model is ready (the stage takes the drag) */
+/* "What this PCB does": the kit's ticked list (.checks), in the words' colour of the plan's steps */
+.pcb__does { display: grid; gap: var(--s-4); align-content: start; }
+.pcb__list { color: color-mix(in oklab, var(--ink) 80%, var(--muted)); }
+/* a laptop screen under 860 px tall (such as 1366 x 768): smaller words, so the seven lines still fit
+   beside the board */
+@media (min-width: 1024px) and (max-height: 860px) {
+  .pcb__does { gap: var(--s-3); }
+  .pcb__list { gap: var(--s-2); font-size: var(--t-small); line-height: 1.5; }
+  .pcb__list li::before { margin-top: 0; }
+}
+/* the second screen: the schematic takes all of it */
+.pcb__two > .pcb__frame--sch { flex: 1 1 auto; }
+/* the 3D board: the picture first, the canvas over it once the model is ready (then the canvas takes the drag,
+   the wheel and the fingers: pcb-scene.js; the view buttons sit above it) */
 .pcb__stage { position: relative; flex: 1 1 auto; min-height: 0; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .pcb__stage:active { cursor: grabbing; }
 .pcb.is-still .pcb__stage { cursor: auto; }
 .pcb__poster { position: absolute; inset: 0; width: 100%; height: 100%; padding: var(--s-4); object-fit: contain; transition: opacity 300ms var(--ease); }
 .pcb__gl { position: absolute; inset: 0; display: block; width: 100%; height: 100%; opacity: 0; pointer-events: none; transition: opacity 400ms var(--ease); }
-.pcb.is-3d .pcb__gl { opacity: 1; }
+.pcb.is-3d .pcb__gl { opacity: 1; pointer-events: auto; }
 .pcb.is-3d .pcb__poster { opacity: 0; }
 .pcb.is-still .pcb__gl { display: none; }
 .pcbv { position: absolute; top: var(--s-4); right: var(--s-4); z-index: 2; }

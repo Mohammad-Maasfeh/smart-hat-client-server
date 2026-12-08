@@ -12,7 +12,11 @@ const FROM_DISK = location.protocol === 'file:';
 const BASE = FROM_DISK ? '../pcb/exports/' : 'pcb/';
 const MODEL = 'web/board.glb.gz';
 const SIZE = '1.5 MB';
-const READY = 'Drag to turn the board. Sensor plugs S1 to S8 and motor plugs M1 to M8 run round the edge in hat order; the UNO R4 plugs in underneath.';
+// the line under the 3D board once it is ready: how to turn, zoom and reset it (by touch or with a mouse)
+const HOW = matchMedia('(pointer: coarse)').matches
+  ? 'Drag to turn the board, pinch to zoom, double-tap to reset.'
+  : 'Drag to turn the board, scroll to zoom, double-click to reset.';
+const READY = `${HOW} Sensor plugs S1 to S8 and motor plugs M1 to M8 run round the edge in hat order; the UNO R4 plugs in underneath.`;
 
 const section = document.getElementById('pcb');
 if (section) init();
@@ -54,8 +58,11 @@ function init() {
     started = true;
     near.disconnect();
     say(`Loading the 3D board (${SIZE})…`);
+    // a double-click on the board goes back to the first view: its button is then the pressed one
+    const press = (b) => { for (const x of btns) x.setAttribute('aria-pressed', String(x === b)); placeThumb(); };
+    const onReset = () => press(btns.find((x) => x.dataset.pcbView === 'iso'));
     import('./pcb-scene.js')
-      .then((m) => m.createPcbScene({ stage, canvas, url: BASE + MODEL, reducedQ }))
+      .then((m) => m.createPcbScene({ stage, canvas, url: BASE + MODEL, reducedQ, onReset }))
       .then((scene) => {
         if (!scene) { still('A picture of the board: this computer cannot draw 3D (no WebGL).'); return; }
         section.classList.add('is-3d');
@@ -64,8 +71,7 @@ function init() {
         new ResizeObserver(placeThumb).observe(ctl);
         for (const b of btns) {
           b.addEventListener('click', () => {
-            for (const x of btns) x.setAttribute('aria-pressed', String(x === b));
-            placeThumb();
+            press(b);
             scene.setView(b.dataset.pcbView);
           });
         }

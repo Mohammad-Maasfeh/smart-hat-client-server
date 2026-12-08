@@ -380,44 +380,64 @@
        that it is a design concept, not yet manufactured or tested. The 3D board (a 1.5 MB file) is
        fetched and built only when this section comes near the screen; until then, and where it cannot run (the
        page opened from the disk, or no WebGL), a picture of the board stands in its place. The files sit in pcb/
-       beside the published page (in the repository: ../pcb/exports/); pcb.js points the links there. -->
-  <section class="pcb" id="pcb" aria-labelledby="pcb-h">
+       beside the published page (in the repository: ../pcb/exports/); pcb.js points the links there.
+       Two screens: the head, then the 3D board with "What this PCB does" beside it; the schematic on the second. -->
+  <section class="pcb g2" id="pcb" aria-labelledby="pcb-h">
     <div class="wrap">
-      <div class="grid pcb__head">
-        <div class="pcb__words">
-          <div class="future__title"><h2 id="pcb-h">PCB design (concept)</h2><span class="badge future__badge">Future Plan</span></div>
-          <p class="pcb__warn" role="note"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8 15 14H1z"/><path d="M8 6.3v3.4M8 11.7v.1"/></svg><span>Design concept: not yet manufactured or tested.</span></p>
-          <p class="t-lead">A shield that plugs onto our Arduino UNO R4 WiFi and takes the place of the Perma-Proto board and the loose wires. The sketch and its pins stay as they are; the Raspberry Pi 5 stays beside it, on a USB cable.</p>
+      <div class="group pcb__one">
+        <div class="grid pcb__head">
+          <div class="pcb__words">
+            <div class="future__title"><h2 id="pcb-h">PCB design (concept)</h2><span class="badge future__badge">Future Plan</span></div>
+            <p class="pcb__warn" role="note"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8 15 14H1z"/><path d="M8 6.3v3.4M8 11.7v.1"/></svg><span>Design concept: not yet manufactured or tested.</span></p>
+            <p class="t-lead">A shield that plugs onto our Arduino UNO R4 WiFi and takes the place of the Perma-Proto board and the loose wires. The sketch and its pins stay as they are; the Raspberry Pi 5 stays beside it, on a USB cable.</p>
+          </div>
+          <div class="pcb__side">
+            <dl class="pcb__facts">
+              <div><dt>Board</dt><dd>100 &times; 84 mm, 2 layers</dd></div>
+              <div><dt>Plugs</dt><dd>8 sensors and 8 motors, in hat order</dd></div>
+              <div><dt>Checks</dt><dd>ERC 0 and DRC 0 errors</dd></div>
+              <div><dt>New parts</dt><dd>about $24 a hat</dd></div>
+            </dl>
+            <div class="pcb__links">
+              <a class="btn btn--primary" data-pcb-href="smart_hat_shield_ibom.html" target="_blank" rel="noopener">Interactive BOM<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+              <a class="link" data-pcb-href="smart_hat_shield_schematic.pdf" target="_blank" rel="noopener">Schematic (PDF)</a>
+              <a class="link" data-pcb-href="smart_hat_shield_kicad.zip" download>KiCad files + Gerbers (zip)</a>
+              <a class="link" data-pcb-href="smart_hat_shield_gerbers.zip" download>Gerbers only (zip)</a>
+              <a class="link" data-pcb-href="smart_hat_shield_fit_check_1to1.pdf" target="_blank" rel="noopener">Fit check, print at 1:1 (PDF)</a>
+            </div>
+          </div>
         </div>
-        <div class="pcb__side">
-          <dl class="pcb__facts">
-            <div><dt>Board</dt><dd>100 &times; 84 mm, 2 layers</dd></div>
-            <div><dt>Plugs</dt><dd>8 sensors and 8 motors, in hat order</dd></div>
-            <div><dt>Checks</dt><dd>ERC 0 and DRC 0 errors</dd></div>
-            <div><dt>New parts</dt><dd>about $26 a hat</dd></div>
-          </dl>
-          <div class="pcb__links">
-            <a class="btn btn--primary" data-pcb-href="smart_hat_shield_ibom.html" target="_blank" rel="noopener">Interactive BOM<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
-            <a class="link" data-pcb-href="smart_hat_shield_schematic.pdf" target="_blank" rel="noopener">Schematic (PDF)</a>
-            <a class="link" data-pcb-href="smart_hat_shield_kicad.zip" download>KiCad files + Gerbers (zip)</a>
-            <a class="link" data-pcb-href="smart_hat_shield_gerbers.zip" download>Gerbers only (zip)</a>
+        <div class="grid pcb__views">
+          <figure class="future__frame pcb__frame pcb__frame--3d">
+            <div class="pcb__stage" role="img" aria-label="The shield in 3D: an eight-sided board, 100 by 84 mm. Round its edge, in hat order, the eight white four-pin sensor plugs S1 to S8, each with its two-pin motor plug M1 to M8 beside it. In the middle, the sockets for the PCA9685 module and the ULN2803A; at the back, the USB-C input, the green screw terminal and the plug for the on/off switch on the hat shell. The Arduino's pins come out underneath.">
+              <img class="pcb__poster" data-pcb-src="web/board.webp" alt="" width="1400" height="1179" loading="lazy" decoding="async">
+              <canvas class="pcb__gl" aria-hidden="true"></canvas>
+              <div class="pcbv" role="group" aria-label="View of the board" hidden>
+                <span class="pcbv__thumb" aria-hidden="true"></span>
+                <button class="pcbv__btn" type="button" data-pcb-view="iso" aria-pressed="true">3/4</button>
+                <button class="pcbv__btn" type="button" data-pcb-view="top" aria-pressed="false">Top</button>
+                <button class="pcbv__btn" type="button" data-pcb-view="under" aria-pressed="false">Under</button>
+              </div>
+            </div>
+            <figcaption class="future__bar pcb__bar" aria-live="polite">A picture of the board.</figcaption>
+          </figure>
+          <div class="pcb__does">
+            <h3 class="plan__title" id="pcb-does-h">What this PCB does</h3>
+            <ul class="checks pcb__list" aria-labelledby="pcb-does-h">
+              <li>Replaces our hand-soldered Perma-Proto board and loose wires with one printed board that plugs onto the Arduino UNO R4 WiFi.</li>
+              <li>Each sensor (S1 to S8) and each motor (M1 to M8) plugs into its own labelled, keyed socket: no soldering, no wrong order.</li>
+              <li>Nothing comes loose when the hat moves on someone&rsquo;s head.</li>
+              <li>Smaller and neater inside the hat.</li>
+              <li>A broken sensor or motor is swapped in seconds by unplugging it.</li>
+              <li>Anyone can build an identical hat from the same file.</li>
+              <li>Next to a Raspberry Pi 5 that runs our computer vision, the hat no longer needs a laptop.</li>
+            </ul>
           </div>
         </div>
       </div>
-      <div class="grid pcb__views fill">
-        <figure class="future__frame pcb__frame pcb__frame--3d">
-          <div class="pcb__stage" role="img" aria-label="The shield in 3D: an eight-sided board, 100 by 84 mm. Round its edge, in hat order, the eight white four-pin sensor plugs S1 to S8, each with its two-pin motor plug M1 to M8 beside it. In the middle, the sockets for the PCA9685 module and the ULN2803A; at the back, the USB-C input, the green screw terminal and the on/off switch. The Arduino's pins come out underneath.">
-            <img class="pcb__poster" data-pcb-src="web/board.webp" alt="" width="1400" height="1179" loading="lazy" decoding="async">
-            <canvas class="pcb__gl" aria-hidden="true"></canvas>
-            <div class="pcbv" role="group" aria-label="View of the board" hidden>
-              <span class="pcbv__thumb" aria-hidden="true"></span>
-              <button class="pcbv__btn" type="button" data-pcb-view="iso" aria-pressed="true">3/4</button>
-              <button class="pcbv__btn" type="button" data-pcb-view="top" aria-pressed="false">Top</button>
-              <button class="pcbv__btn" type="button" data-pcb-view="under" aria-pressed="false">Under</button>
-            </div>
-          </div>
-          <figcaption class="future__bar pcb__bar" aria-live="polite">A picture of the board.</figcaption>
-        </figure>
+
+      <!-- the second screen: the schematic, whole and large enough to read -->
+      <div class="group pcb__two">
         <figure class="future__frame pcb__frame pcb__frame--sch">
           <a class="pcb__sch" data-pcb-href="smart_hat_shield_schematic.pdf" target="_blank" rel="noopener"><img data-pcb-src="web/schematic.webp" alt="The schematic (opens the PDF): power in at the top left, the UNO R4's headers under it, the PCA9685 module and the ULN2803A in the middle, the 5 V rail's capacitors under them, the eight sensor plugs on the right and the eight motor plugs under them." width="2481" height="1754" loading="lazy" decoding="async"></a>
           <figcaption class="future__bar">Schematic. Click it to open the PDF and zoom in.</figcaption>
