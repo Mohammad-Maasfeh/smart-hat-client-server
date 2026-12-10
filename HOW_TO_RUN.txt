@@ -51,8 +51,10 @@ At power-up the motors pulse once, M1 to M8 in order. After that each sensor
 drives the motor under it.
 
 
-4. READ THE HAT'S IP ADDRESS
-----------------------------
+4. READ THE HAT'S IP ADDRESS (ONLY TO TYPE IT BY HAND)
+------------------------------------------------------
+On an iPhone hotspot the page finds the hat by itself (section 5). The address
+is needed only to type it by hand, for example on another phone's hotspot.
 - Turn on the phone hotspot.
 - Open Tools > Serial Monitor at 115200 baud. After a few seconds it prints:
       Wi-Fi: connected. Hat IP address: 172.20.10.x
@@ -70,12 +72,18 @@ the short lines for MATLAB (D,... and IP,...; section 7).
 ----------------
 - Join the SAME hotspot from the laptop (or the phone).
 - Double-click client/index.html. No internet, no server and no install needed.
-- Type the IP from step 4 into "Hat IP" and press "Connect to the hat".
+- The page finds the hat by itself. It asks the 13 addresses an iPhone hotspot
+  gives (172.20.10.2 to 172.20.10.14) at the same time, about 1.5 s in all; the
+  one that answers like the hat goes into "Hat IP" and the page connects. It
+  remembers that address and asks it first next time.
+- "Hat not found"? Turn the hat on and press "Find the hat", or type the IP from
+  step 4 into "Hat IP" and press "Connect to the hat".
 - The dot at the top turns green and says "Live". Latency and the hat's loop
   time show beside it.
-If the browser asks to allow access to devices on the local network, press Allow
-(Chrome and Edge may ask this the first time the page talks to the hat). If it
-was refused by mistake, click the icon left of the address bar and allow it there.
+If the browser asks to allow access to devices on the local network, press
+Allow, then "Find the hat" (Chrome and Edge may ask this the first time the page
+talks to the hat). If it was refused by mistake, click the icon left of the
+address bar and allow it there.
 
 Without a hat the page runs a simulation, with a 30 s demo ("Play the 30 s demo").
 

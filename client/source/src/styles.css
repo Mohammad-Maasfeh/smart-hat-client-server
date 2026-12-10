@@ -81,6 +81,30 @@ main > .hero.hat { position: relative; height: auto; min-height: 100vh; min-heig
   .ipform__row { flex-wrap: nowrap; }
   .ipform__field { min-width: 0; padding: 0 10px; font-size: 15px; }
 }
+/* "Hat IP" on the left, the "Find the hat" button on the right, on one line above the address.
+   The button is 32 px tall but takes no more height than the label (6 px over the line above and below). */
+.ipform__top { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
+.ipform__find {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 32px; margin: -6px 0; padding: 0 2px;
+  border: 0; background: none; color: var(--ink); font: 500 var(--t-small)/1 var(--font-text); cursor: pointer;
+  text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 4px;
+}
+.ipform__find svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
+@media (hover: hover) and (pointer: fine) { .ipform__find:hover { text-decoration-color: currentColor; } }
+.ipform__find:disabled { opacity: .5; cursor: not-allowed; }
+/* what the search is doing, under the address: a dot and one line. Amber and pulsing (once a second) while it
+   looks, green when it found the hat, red when nothing answered. The dot sits on the first line. */
+.findline { display: grid; grid-template-columns: 8px minmax(0, 1fr); column-gap: var(--s-2); margin: 0;
+  font-size: var(--t-small); line-height: 1.45; color: color-mix(in oklab, var(--ink) 86%, var(--muted)); }
+.findline[hidden] { display: none; }
+.findline::before { content: ''; width: 8px; height: 8px; margin-top: calc(0.725em - 4px); border-radius: 50%; background: var(--muted); }
+.findline[data-state="looking"]::before { background: var(--z-near); }
+.findline[data-state="found"]::before { background: #7fd49a; }
+.findline[data-state="missing"]::before { background: var(--z-danger); }
+@keyframes find-pulse { 50% { opacity: .3; } }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="off"]) .findline[data-state="looking"]::before { animation: find-pulse 1s ease-in-out infinite; }
+}
 
 /* the 3D picture: one canvas under the header to the foot of the hero, edge to edge; it melts into the page
    at its foot (a mask, so nothing is painted over it) */

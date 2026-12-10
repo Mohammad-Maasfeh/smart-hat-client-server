@@ -144,8 +144,12 @@ works if the hotspot is missing or drops: Wi-Fi never stops the sensors or the m
 2. Join the laptop to the same hotspot as the hat (iPhone: Settings > Personal Hotspot > turn on "Allow Others to
    Join" and "Maximize Compatibility").
 3. Double-click `client/index.html`. No internet, server or install is needed.
-4. Type the hat's IP into "Hat IP" and press "Connect to the hat". The dot at the top turns green and says "Live".
-   If the browser asks to allow access to devices on the local network, press Allow.
+4. The page finds the hat by itself: it asks the 13 addresses an iPhone hotspot gives (172.20.10.2 to 172.20.10.14)
+   at the same time, puts the one that answers like the hat into "Hat IP" and connects. The dot at the top turns
+   green and says "Live". It remembers the address and asks it first next time.
+   "Hat not found"? Turn the hat on and press "Find the hat", or type the IP from the LED matrix into "Hat IP" and
+   press "Connect to the hat". If the browser asks to allow access to devices on the local network, press Allow,
+   then "Find the hat".
 
 Any browser on the hotspot can also call the API directly, for example `http://172.20.10.x/data`.
 

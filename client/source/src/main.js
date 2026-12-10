@@ -6,6 +6,7 @@ import '../kit/motion/motion.js';
 import { SENSORS, HAT, zoneOf } from './hat-model.js';
 import { SimWorld, VirtualHat, DEMO_LINES, DEMO_LENGTH_S } from './sim.js';
 import { LiveHat, cleanAddress, LIVE } from './live.js';
+import { findHat } from './find.js';
 import { BeamModel } from './beams.js';
 import { createScene, BOOT_TOTAL, BOOT_FIRST } from './scene.js';
 import { createFlat } from './fallback.js';
@@ -19,7 +20,8 @@ const $ = (sel, root = document) => root.querySelector(sel);
 // the sections under the hero listen for these (document events): 'hat:state' every answer (real or made up),
 // 'hat:ask' every command sent, 'hat:link' a change of link, 'hat:latency' the time of the last real answer
 const tell = (name, detail) => document.dispatchEvent(new CustomEvent(`hat:${name}`, { detail }));
-const IP_KEY = 'smart-hat-ip';
+const IP_KEY = 'smart-hat-ip';             // the address last typed in the box (it fills the box next time)
+const WORKED_KEY = 'smart-hat-ip-worked';  // the last address where the hat answered (the search asks it first)
 const HISTORY_S = 10;          // the sparkline shows the last 10 s
 const SIM_TICK_MS = 40;        // the virtual hat is run every 40 ms (it reads one sensor every 20 ms inside)
 const ZONE_WORD = { clear: 'Clear', far: 'Far', near: 'Near', danger: 'Danger', fault: 'No answer' };
@@ -62,6 +64,7 @@ const els = {
   dMotorName: $('#d-motor-name'), dSpark: $('#d-spark'), dWiring: $('#d-wiring'), dTest: $('#d-test'), dTestLabel: $('#d-test .btn__label'), dBack: $('#d-back'),
   testAll: $('#test-all'), demo: $('#demo'), demoLabel: $('#demo .btn__label'), demoLine: $('#demo-line'), demoBar: $('#demo-bar'),
   help: $('#help'), live: $('#live-region'), ipStatus: $('#ip-status'), ipSteps: $('#ip-steps'),
+  find: $('#find'), findLine: $('#find-line'),
   views: $('.views'), viewThumb: $('.views__thumb'), viewBtns: [...document.querySelectorAll('.views__btn')], focus: $('#stage-focus'), stageGl: $('#stage-gl'),
 };
 
@@ -363,6 +366,10 @@ function setLink(link) {
   // the hat answers about five times a second; only a change of link is written, so it is read out once
   if (changed) els.ipStatus.textContent = LINK_SAID[link];
   if (changed) tell('link', { link, base: link === 'sim' ? null : live.base });
+  // the hat answered: remember where, so the next search asks that address first
+  if (changed && link === 'live') {
+    try { localStorage.setItem(WORKED_KEY, new URL(live.base).host); } catch { /* private mode, or no storage */ }
+  }
 }
 
 // Opened from a https address (the hosted demo on GitHub Pages): the browser blocks a https page from asking
@@ -373,9 +380,47 @@ if (hosted) {
   $('#hosted-note').hidden = false;
   els.ip.disabled = true;
   els.connect.disabled = true;
-  // (the last of the three steps: the address goes into the downloaded page, not this one)
-  $('#ip-step-last').textContent = 'Type it in the downloaded page and press Connect.';
+  els.find.disabled = true;
 }
+
+// ---------------------------------------------------------------- finding the hat by itself (find.js)
+// On opening, and with the "Find the hat" button: ask the 13 addresses an iPhone hotspot gives, at the same
+// time; the one that answers like the hat goes into the box and the page connects. The box still works by hand.
+let finding = null;        // the search running now (its AbortController), or null
+const NOT_FOUND = 'Hat not found. Check the hotspot (Maximize Compatibility) and that the hat is on, or type the IP.';
+
+// the line under the address: what the search is doing (state: looking, found or missing; '' hides it)
+function sayFind(text, state = '') {
+  els.findLine.textContent = text;
+  els.findLine.dataset.state = state;
+  els.findLine.hidden = !text;
+}
+// call a running search off (someone typed an address, or connected by hand); its line goes away
+function stopFinding() {
+  if (!finding) return;
+  finding.abort();
+  finding = null;
+  sayFind('');
+}
+async function findAndConnect() {
+  if (hosted) return;      // (the hosted page cannot reach the hat: see above)
+  finding?.abort();        // pressed again while searching: start over
+  const ctl = new AbortController();
+  finding = ctl;
+  let first = '';
+  try { first = localStorage.getItem(WORKED_KEY) || ''; } catch { /* private mode, or no storage */ }
+  sayFind('Looking for the hat…', 'looking');
+  const ip = await findHat({ first, signal: ctl.signal });
+  if (finding !== ctl) return;   // called off, or a newer search started: this answer is not wanted
+  finding = null;
+  if (!ip) { sayFind(NOT_FOUND, 'missing'); return; }
+  sayFind(`Found the hat at ${ip}`, 'found');
+  els.ip.value = ip;
+  connect();
+}
+els.find.addEventListener('click', () => findAndConnect());
+// typing an address takes over from the search
+els.ip.addEventListener('input', () => stopFinding());
 
 function connect() {
   if (hosted) return;      // (the hosted page cannot reach the hat: see above)
@@ -387,6 +432,8 @@ function connect() {
     els.ip.focus();
     return;
   }
+  stopFinding();           // connecting by hand ends a search that is still running
+  if (els.findLine.dataset.state === 'missing') sayFind('');   // and "Hat not found" no longer applies
   els.ip.removeAttribute('aria-invalid');
   try { localStorage.setItem(IP_KEY, els.ip.value.trim()); } catch { /* private mode */ }
   els.help.hidden = true;
@@ -396,6 +443,8 @@ function connect() {
 }
 function disconnect() {
   live.stop();
+  stopFinding();           // a search still running would connect again
+  sayFind('');             // "Found the hat at ..." is old news once the page lets go of the hat
   mode = 'sim';
   els.connectLabel.textContent = 'Connect to the hat';
   els.connect.dataset.on = '';
@@ -409,6 +458,8 @@ els.connect.addEventListener('click', (e) => {
 });
 $('#ip-form').addEventListener('submit', (e) => { e.preventDefault(); if (els.connect.dataset.on !== '1') connect(); });
 try { const saved = localStorage.getItem(IP_KEY); if (saved) els.ip.value = saved; } catch { /* private mode */ }
+// opened on a laptop (from the file, or http): look for the hat at once; the github.io page stays a simulation
+if (!hosted) findAndConnect();
 $('#footer-connect').addEventListener('click', (e) => {
   e.preventDefault();
   window.scrollTo({ top: 0, behavior: reduced() ? 'auto' : 'smooth' });

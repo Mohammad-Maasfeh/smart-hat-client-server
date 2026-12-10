@@ -73,11 +73,17 @@
 
       <aside class="hat__panel card" aria-label="Hat controls">
         <form id="ip-form" class="ipform" novalidate>
-          <label for="hat-ip" class="ipform__label">Hat IP</label>
+          <!-- the label, and beside it the button that looks for the hat on the hotspot (main.js, find.js) -->
+          <div class="ipform__top">
+            <label for="hat-ip" class="ipform__label">Hat IP</label>
+            <button id="find" class="ipform__find" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.6"/><path d="m10.4 10.4 3.2 3.2"/></svg>Find the hat</button>
+          </div>
           <div class="ipform__row">
             <input id="hat-ip" name="hat-ip" class="ipform__field" type="text" inputmode="decimal" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="172.20.10.2" aria-describedby="help">
             <button id="connect" class="btn btn--primary" type="submit"><span class="btn__label">Connect to the hat</span><svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></button>
           </div>
+          <!-- what the search is doing: looking, found (then it connects), or not found (main.js) -->
+          <p id="find-line" class="findline" role="status" hidden></p>
           <p id="ip-status" class="sr-only" role="status"></p>
           <!-- shown only when the page is opened from a https address, such as the hosted demo on GitHub Pages (main.js) -->
           <p id="hosted-note" class="ipform__note" hidden>Live mode: <a href="https://github.com/Mohammad-Maasfeh/smart-hat-client-server">download this repo</a> and open client/index.html on a laptop on the hat&rsquo;s hotspot (browsers block https pages from calling the hat).</p>
@@ -85,8 +91,8 @@
           <div id="ip-steps" class="ipsteps">
             <ol class="ipsteps__list">
               <li>Hat and laptop on one iPhone hotspot (Maximize Compatibility).</li>
-              <li>Get the hat&rsquo;s IP from MATLAB or the Serial Monitor.</li>
-              <li><span><span id="ip-step-last">Type it above and press Connect.</span> <a class="link ipsteps__more" href="#how-to-connect">Full guide</a></span></li>
+              <li>Open client/index.html from the project folder.</li>
+              <li><span>It finds the hat by itself, or press &ldquo;Find&nbsp;the&nbsp;hat&rdquo;. <a class="link ipsteps__more" href="#how-to-connect">Full guide</a></span></li>
             </ol>
           </div>
         </form>
@@ -266,11 +272,11 @@
             <p class="way__role">The hat is the HTTP server, this page the client.</p>
           </div>
           <ol class="way__steps">
-            <li><span class="way__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M9.2 10a4 4 0 0 1 5.6 0M10.6 12.2a2 2 0 0 1 2.8 0"/><path class="dot" d="M12 14.6h.01"/><path d="M10.5 18.5h3"/></svg></span><p>iPhone: Settings &gt; Personal Hotspot &gt; turn on &ldquo;Allow Others to Join&rdquo; and &ldquo;Maximize Compatibility&rdquo;.</p></li>
-            <li><span class="way__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle class="fill" cx="12.0" cy="3.5" r="1.6"/><circle class="fill" cx="18.0" cy="6.0" r="1.6"/><circle class="fill" cx="20.5" cy="12.0" r="1.6"/><circle class="fill" cx="18.0" cy="18.0" r="1.6"/><circle class="fill" cx="12.0" cy="20.5" r="1.6"/><circle class="fill" cx="6.0" cy="18.0" r="1.6"/><circle class="fill" cx="3.5" cy="12.0" r="1.6"/><circle class="fill" cx="6.0" cy="6.0" r="1.6"/></svg></span><p>Turn the hat on. M1 to M8 buzz once: the hat is ready.</p></li>
+            <li><span class="way__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M9.2 10a4 4 0 0 1 5.6 0M10.6 12.2a2 2 0 0 1 2.8 0"/><path class="dot" d="M12 14.6h.01"/><path d="M10.5 18.5h3"/></svg></span><p>iPhone: Settings &gt; Personal Hotspot &gt; turn on &ldquo;Allow Others to Join&rdquo; and &ldquo;Maximize Compatibility&rdquo;. Stay on this screen.</p></li>
+            <li><span class="way__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle class="fill" cx="12.0" cy="3.5" r="1.6"/><circle class="fill" cx="18.0" cy="6.0" r="1.6"/><circle class="fill" cx="20.5" cy="12.0" r="1.6"/><circle class="fill" cx="18.0" cy="18.0" r="1.6"/><circle class="fill" cx="12.0" cy="20.5" r="1.6"/><circle class="fill" cx="6.0" cy="18.0" r="1.6"/><circle class="fill" cx="3.5" cy="12.0" r="1.6"/><circle class="fill" cx="6.0" cy="6.0" r="1.6"/></svg></span><p>Turn the hat on. M1 to M8 buzz once, then it joins the hotspot by itself.</p></li>
             <li><span class="way__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4.5 16.5v-9A1.5 1.5 0 0 1 6 6h12a1.5 1.5 0 0 1 1.5 1.5v9"/><path d="M2.5 16.5h19l-1.2 2.5H3.7z"/><path d="M9.3 11a3.8 3.8 0 0 1 5.4 0"/><path class="dot" d="M12 13.4h.01"/></svg></span><p>Join the laptop to the same hotspot.</p></li>
-            <li><span class="way__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2.5" y="7" width="19" height="10" rx="2"/><path class="dot" d="M7 12h.01M10.3 12h.01M13.7 12h.01M17 12h.01"/></svg></span><p>Get the hat&rsquo;s IP (looks like <code>172.20.10.x</code>) from the MATLAB window or the Serial Monitor (115200).</p></li>
-            <li><span class="way__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v11M7.5 9.5 12 14l4.5-4.5"/><path d="M4 15.5V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3.5"/></svg></span><p><a href="https://github.com/Mohammad-Maasfeh/smart-hat-client-server/archive/refs/heads/main.zip">Download this repo</a>, open <code>client/index.html</code>, type the IP and press Connect.</p></li>
+            <li><span class="way__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v11M7.5 9.5 12 14l4.5-4.5"/><path d="M4 15.5V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3.5"/></svg></span><p>Open <code>client/index.html</code> from the project folder (<a href="https://github.com/Mohammad-Maasfeh/smart-hat-client-server/archive/refs/heads/main.zip">Download this repo</a> if you don&rsquo;t have it).</p></li>
+            <li><span class="way__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.2 15.2 5.3 5.3"/><path class="dot" d="M10.5 10.5h.01"/></svg></span><p>The page finds the hat and connects by itself. If not, press &ldquo;Find the hat&rdquo; or type the IP from the LED matrix.</p></li>
           </ol>
           <p class="way__note"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.3"/><path d="M8 7.2v3.9M8 4.9v.1"/></svg><span>The live github.io page runs a simulation. Browsers block it from talking to the hat (https to http), so connect from the downloaded <code>client/index.html</code>.</span></p>
         </article>
