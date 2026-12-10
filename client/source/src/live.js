@@ -10,7 +10,7 @@ const RETRY_MS = 1000;         // after a failure, try again in 1 s
 const FAILS_FOR_HELP = 3;      // after 3 failures in a row, show the help line
 const SETTINGS_WAIT_MS = 150;  // the slider sends its value 150 ms after the last move
 
-// "192.168.43.17", "http://192.168.43.17/", "hat.local:80" -> "http://192.168.43.17"
+// "172.20.10.2", "http://172.20.10.2/", "hat.local:80" -> "http://172.20.10.2"
 export function cleanAddress(text) {
   let t = String(text || '').trim();
   if (!t) return '';

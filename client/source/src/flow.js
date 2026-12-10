@@ -255,11 +255,11 @@ function init() {
   function setMode(l, b) {
     link = l;
     base = b || base;
-    const ip = base ? base.replace(/^https?:\/\//, '') : '192.168.43.17';
+    const ip = base ? base.replace(/^https?:\/\//, '') : '172.20.10.2';
     const [word, line] = MODE[l] || MODE.sim;
     ui.mode.textContent = word;
     ui.line.textContent = line.replace('{ip}', ip);
-    ui.ip.textContent = l === 'sim' ? '192.168.43.17' : ip;
+    ui.ip.textContent = l === 'sim' ? '172.20.10.2' : ip;
     root.dataset.link = l;
     document.querySelector('.how__now')?.setAttribute('data-link', l);
     counters();

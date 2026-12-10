@@ -65,10 +65,11 @@ function toLines(html) {
 
 // ---------------------------------------------------------------- the outline: the program's own section titles
 // "THE WI-FI SERVER  (only built when ...)" becomes "The Wi-Fi server"
-const KEEP = { 'wi-fi': 'Wi-Fi', matlab: 'MATLAB', led: 'LED', ip: 'IP', api: 'API', json: 'JSON', hat: 'hat', "hat's": "hat's" };
+const KEEP = { 'wi-fi': 'Wi-Fi', matlab: 'MATLAB', led: 'LED', ip: 'IP', api: 'API', json: 'JSON', usb: 'USB', hat: 'hat', "hat's": "hat's" };
 function title(raw) {
   const t = raw.replace(/\s{2,}\(.*$/, '').replace(/\s*\(.*\)\s*$/, '').trim().toLowerCase();
-  const words = t.split(/\s+/).map((w) => KEEP[w] || w);
+  // a word keeps its spelling with a colon or comma after it too ("WI-FI:" becomes "Wi-Fi:")
+  const words = t.split(/\s+/).map((w) => { const [, word, mark] = /^(.*?)([:,;.]*)$/.exec(w); return (KEEP[word] || word) + mark; });
   const s = words.join(' ');
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
@@ -322,9 +323,10 @@ function init() {
   document.getElementById('dl-matlab').addEventListener('click', () => {
     const { text, set } = matlabWithIp(document.getElementById('hat-ip')?.value);
     save(new Blob([text], { type: 'text/plain;charset=utf-8' }), FILES.m.name);
+    // it starts on the USB cable; HAT_IP is only used with CONNECTION = "wifi"
     status.textContent = set
-      ? `${FILES.m.name} is downloading, with HAT_IP set. Open it in MATLAB and press Run.`
-      : `${FILES.m.name} is downloading. Write the hat's IP in HAT_IP, then press Run.`;
+      ? `${FILES.m.name} is downloading. Press Run for the USB cable; for Wi-Fi, set CONNECTION = "wifi" (HAT_IP is set).`
+      : `${FILES.m.name} is downloading. Press Run for the USB cable; for Wi-Fi, set CONNECTION = "wifi" and HAT_IP.`;
   });
 
   show('ino');

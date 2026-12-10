@@ -1,14 +1,18 @@
 SMART HAT, CLIENT-SERVER VERSION: HOW TO RUN IT
 ================================================
 
-The hat (Arduino UNO R4 WiFi) is the SERVER: it reads the 8 sensors, drives the
-8 motors and answers small web requests. The web page (client/index.html) is the
-CLIENT: it shows the hat live and sends commands. They meet on a phone hotspot.
+The hat (Arduino UNO R4 WiFi) reads the 8 sensors and drives the 8 motors. Two
+programs can watch it and send it commands:
+- The web page (client/index.html), over a phone hotspot. Here the hat is the
+  SERVER (it answers small web requests) and the page is the CLIENT.
+- The MATLAB program, over the USB cable. Here the hat is the CLIENT (it sends
+  its readings) and MATLAB is the SERVER (it shows them and sends commands back).
+Both can run at the same time.
 
 What is in this folder
   arduino/smart_hat_8way/smart_hat_8way.ino   the hat's program
   arduino/smart_hat_8way/arduino_secrets.h    the hotspot name and password
-  matlab/smart_hat_matlab.m                   the MATLAB program (a second client, like the page)
+  matlab/smart_hat_matlab.m                   the MATLAB program (USB cable, or Wi-Fi)
   client/index.html                           the web page (one file, works offline)
   client/source/                              the page's source; NOT needed to run it
 
@@ -51,11 +55,15 @@ drives the motor under it.
 ----------------------------
 - Turn on the phone hotspot.
 - Open Tools > Serial Monitor at 115200 baud. After a few seconds it prints:
-      Wi-Fi: connected. Hat IP address: 192.168.x.x
+      Wi-Fi: connected. Hat IP address: 172.20.10.x
+  (172.20.10.x on an iPhone hotspot; other phones give other numbers.)
 - The hat's LED matrix also scrolls the same address. (Three dots on the matrix
   mean it is still joining.)
+- Or run the MATLAB program over the USB cable (section 7): its window shows the
+  same address, under "Use this IP in the web page".
 The Serial Monitor also prints the 8 distances and 8 motor strengths four times
-a second, so the hat can be tested with no web page at all.
+a second, so the hat can be tested with no web page at all. Between them come
+the short lines for MATLAB (D,... and IP,...; section 7).
 
 
 5. OPEN THE PAGE
@@ -98,7 +106,7 @@ hotspot too; the phone that makes the hotspot also works.
   closed laptop never leaves the wearer without warnings).
 - "Test motors M1 to M8": replays the start-up pulse.
 
-Further down the page, four more parts:
+Further down the page, six more parts:
 - "Five engineers, one hat": a 3D workshop where five stick-figure engineers
   build and test the hat, in six steps: the program goes onto the board, the
   motors buzz M1 to M8, the hat joins the phone hotspot, readings stream five
@@ -109,27 +117,63 @@ Further down the page, four more parts:
 - "How this page talks to the hat": the laptop, the phone hotspot and the hat,
   with every question (GET /data) and answer (200 OK + JSON) drawn as a dot
   travelling between them, and how many answers arrive each second.
+- "How to connect": the two ways in, step by step, side by side: the USB cable
+  for MATLAB and Wi-Fi for the web page, and what to check when nothing
+  connects. The panel at the top shows the Wi-Fi steps in three lines until the
+  hat answers, with a link to this guide.
 - "Ask the hat yourself": one button for each of the hat's four addresses
   (section 8). Beside them (under them on a phone) is the hat's newest answer,
   line by line with what each line means, then exactly as the hat sends it.
 - "The two programs that run the hat": the Arduino program and the MATLAB
   program, with their plain-English comments, a list of their sections (click
   one to jump to it), a Copy button, and the two downloads.
+- "Two ways to connect": who is the client and who is the server: over USB
+  the hat is the client and MATLAB the server; over Wi-Fi the hat is the HTTP
+  server and the web page / MATLAB are clients. Then each step of the USB link
+  beside the place in our two programs that does it.
 
 
-7. THE MATLAB PROGRAM (a second client, optional)
---------------------------------------------------
-matlab/smart_hat_matlab.m does in MATLAB what the page does: it asks the hat
-for /data about 5 times a second and shows a radar of the 8 sensors, a table of
-the distances and motor strengths, a slider for the alert distance, and buttons
-that buzz the motors and pause the vibration. It uses only the hat's four web
-addresses (section 8); it does not change the hat's program.
-- It needs a recent MATLAB (the window is built with uifigure and uigridlayout).
-  No toolbox: webread, which asks the hat and reads its JSON, is part of MATLAB.
-- Join the hat's hotspot from the laptop, as in step 5.
-- Open smart_hat_matlab.m, write the hat's IP (step 4) in HAT_IP at the top,
-  and press Run. Close the window to stop.
-- If three answers in a row are missed, it prints what to check.
+7. THE MATLAB PROGRAM (USB cable)
+---------------------------------
+matlab/smart_hat_matlab.m shows the hat in one window: a radar of the 8
+sensors, a gauge with the closest obstacle, the hat's IP for the web page, a
+table of the distances and motor strengths, a slider for the alert distance,
+and buttons that buzz the motors and pause the vibration.
+
+No MATLAB Support Package: just plain text on the USB cable.
+MATLAB opens the port with serialport, waits 2 s, flushes, sets the "CR/LF"
+terminator, and configureCallback runs one function for every line the hat
+sends. No timer and no loop. Commands go back with writeline.
+
+- It needs MATLAB R2019b or newer (serialport, uifigure). No toolbox.
+- Plug the hat's USB-C cable into the laptop.
+- Close the Arduino IDE Serial Monitor (only one program can use the port).
+- Open smart_hat_matlab.m and press Run. It finds the port by itself. If the
+  laptop has several ports (or none), the window lists them: write the right
+  one in PORT at the top (Arduino IDE > Tools > Port shows it).
+- Close the window to stop: that also closes the port.
+The steps for the chosen connection are printed in the Command Window at start.
+
+The lines on the cable (115200 baud, each ends with \r\n):
+  hat -> MATLAB, 5 times a second:
+    D,<8 distances in cm, -1 = nothing within 2 m>,<8 strengths in %>,<alert cm>,<paused 0/1>
+    for example  D,85,-1,42,-1,-1,-1,-1,-1,65,0,30,0,0,0,0,0,100,0
+  hat -> MATLAB, every 5 s once the hat is on Wi-Fi:   IP,172.20.10.2
+  MATLAB -> hat:
+    T1 ... T8      buzz that motor for 0.5 s
+    TA             buzz M1 to M8 in order
+    A30 ... A200   set the alert distance in cm
+    P1 / P0        pause on / off
+  The hat answers each command with OK,<command> or ERR,<reason>.
+A pause from MATLAB ends by itself after 10 s without a command; while its
+pause button is on, MATLAB sends P1 again every 4 s. MATLAB only reads lines
+that start with D, IP, OK or ERR and a comma, so the Serial Monitor's table can
+stay on the same cable.
+
+Over Wi-Fi instead: set CONNECTION = "wifi" and HAT_IP (step 4) at the top,
+join the hat's hotspot, and press Run. MATLAB then asks the hat's /data about
+5 times a second, like the page; after three missed answers in a row it prints
+what to check.
 (The page's "Download the MATLAB file" button gives the same file.)
 
 
@@ -140,7 +184,7 @@ addresses (section 8); it does not change the hat's program.
   /test?m=1 ... m=8     buzz one motor for 0.5 s   (m=all: the start-up pulse)
   /settings?alert=100   set the alert distance (30 to 200 cm)
   /pause?on=1           pause the motors (on=0 resumes)
-Try one in any browser on the hotspot, for example  http://192.168.x.x/data
+Try one in any browser on the hotspot, for example  http://172.20.10.x/data
 
 
 9. THE HAT WITHOUT WI-FI
@@ -148,8 +192,9 @@ Try one in any browser on the hotspot, for example  http://192.168.x.x/data
 At the top of smart_hat_8way.ino:
     #define USE_WIFI true     server + web page
     #define USE_WIFI false    the plain hat, no Wi-Fi at all
-The hat logic is the same in both. With true, the hat still works if the hotspot
-is missing or drops: Wi-Fi never stops the sensors or the motors.
+The hat logic and the USB cable for MATLAB are the same in both. With true, the
+hat still works if the hotspot is missing or drops: Wi-Fi never stops the
+sensors or the motors.
 
 
 10. IF SOMETHING GOES WRONG
@@ -161,6 +206,12 @@ is missing or drops: Wi-Fi never stops the sensors or the motors.
 - "Wi-Fi: an update of the Wi-Fi firmware is available": optional; in the IDE,
   Tools > Firmware Updater.
 - A distance shows "err": that sensor does not answer; check its 4 wires.
+- MATLAB says "Close the Arduino IDE Serial Monitor first, then press Run
+  again": another program holds the USB port.
+- MATLAB lists several ports: write the hat's port in PORT at the top of
+  smart_hat_matlab.m (Arduino IDE > Tools > Port shows it).
+- Not connecting over Wi-Fi? The hat and the laptop on the same hotspot;
+  2.4 GHz (Maximize Compatibility on); the IP typed exactly; the hat turned on.
 
 
 11. CHANGING THE PAGE (only if you edit client/source)

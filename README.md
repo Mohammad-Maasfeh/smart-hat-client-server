@@ -10,8 +10,10 @@ In this version the hat is also a **server** and a web page is its **client**:
   small web requests on port 80.
 - **The client:** one web page ([client/index.html](client/index.html)) that shows the hat live in 3D and sends it
   commands. It is one file that works offline: no server, no install.
-- They meet on a phone hotspot (2.4 GHz). A second client in MATLAB ([matlab/smart_hat_matlab.m](matlab/smart_hat_matlab.m))
-  does the same as the page.
+- They meet on a phone hotspot (2.4 GHz).
+- **MATLAB** ([matlab/smart_hat_matlab.m](matlab/smart_hat_matlab.m)) talks to the hat over the USB cable.
+  There the hat is the client and MATLAB the server (see [Two ways to connect](#two-ways-to-connect)). It can also
+  use Wi-Fi, like the page.
 
 **Hosted demo (simulation only):** https://mohammad-maasfeh.github.io/smart-hat-client-server/
 
@@ -33,7 +35,7 @@ laptop on the hat's hotspot (see [Run the client live](#run-the-client-live)).
 | `arduino/smart_hat_8way/arduino_secrets.h` | the hotspot's name and password (`CHANGE_ME` until you fill them in) |
 | `client/index.html` | the web page (the client), built and ready to open |
 | `client/source/` | the page's source; only needed to change the page |
-| `matlab/smart_hat_matlab.m` | the MATLAB client |
+| `matlab/smart_hat_matlab.m` | the MATLAB program: USB cable, or Wi-Fi |
 | `HOW_TO_RUN.txt` | the full step-by-step guide |
 
 ## The hat's API
@@ -130,7 +132,8 @@ one to the UNO's USB-C, one to the breadboard rails, with the switch in the 5 V 
 3. Open `arduino/smart_hat_8way/smart_hat_8way.ino`, pick **Tools > Board > Arduino UNO R4 WiFi** and its port,
    and press Upload. At power-up the motors pulse once, M1 to M8.
 4. Turn on the hotspot and open **Tools > Serial Monitor** at 115200 baud. It prints
-   `Wi-Fi: connected. Hat IP address: 192.168.x.x`; the hat's LED matrix scrolls the same address.
+   `Wi-Fi: connected. Hat IP address: 172.20.10.x` (an iPhone hotspot); the hat's LED matrix scrolls the same
+   address, and the MATLAB window shows it over the USB cable.
 
 `#define USE_WIFI false` at the top of the sketch gives the plain hat with no Wi-Fi. With `true`, the hat still
 works if the hotspot is missing or drops: Wi-Fi never stops the sensors or the motors.
@@ -138,15 +141,63 @@ works if the hotspot is missing or drops: Wi-Fi never stops the sensors or the m
 ## Run the client live
 
 1. Download this repo (Code > Download ZIP) and unzip it on a laptop.
-2. Join the laptop to the same hotspot as the hat.
+2. Join the laptop to the same hotspot as the hat (iPhone: Settings > Personal Hotspot > turn on "Allow Others to
+   Join" and "Maximize Compatibility").
 3. Double-click `client/index.html`. No internet, server or install is needed.
 4. Type the hat's IP into "Hat IP" and press "Connect to the hat". The dot at the top turns green and says "Live".
    If the browser asks to allow access to devices on the local network, press Allow.
 
-Any browser on the hotspot can also call the API directly, for example `http://192.168.x.x/data`.
+Any browser on the hotspot can also call the API directly, for example `http://172.20.10.x/data`.
 
-**MATLAB client:** open `matlab/smart_hat_matlab.m`, write the hat's IP in `HAT_IP` at the top and press Run. It
-needs a recent MATLAB (the window uses `uifigure` and `uigridlayout`) and no toolbox.
+Not connecting? The hat and the laptop on the same hotspot, 2.4 GHz (Maximize Compatibility), the IP typed
+exactly, the hat turned on.
+
+**MATLAB (USB cable):** plug the hat's USB-C cable into the laptop, close the Arduino IDE Serial Monitor (only one
+program can use the port), open `matlab/smart_hat_matlab.m` and press Run. It finds the port by itself; if the
+laptop has several, set `PORT` at the top (Arduino IDE > Tools > Port shows it). The window shows the radar, a
+gauge with the closest obstacle, the table, the controls and the hat's IP for the web page. Closing the window
+closes the port. For Wi-Fi instead, set `CONNECTION = "wifi"` and `HAT_IP`. It needs MATLAB R2019b or newer
+(`serialport`, `uifigure`) and no toolbox or Support Package.
+
+### The lines on the USB cable
+
+115200 baud, one line of text each way, each ending with `\r\n` (`Serial.println`, MATLAB's `"CR/LF"`):
+
+| Direction | Line | What it is |
+|---|---|---|
+| hat → MATLAB | `D,85,-1,42,-1,-1,-1,-1,-1,65,0,30,0,0,0,0,0,100,0` | 5 times a second: 8 distances in cm (`-1` = nothing within 2 m), 8 strengths in %, the alert distance, paused 0/1 |
+| hat → MATLAB | `IP,172.20.10.2` | every 5 s, once the hat is on Wi-Fi |
+| MATLAB → hat | `T1` … `T8`, `TA` | buzz one motor for 0.5 s; `TA` buzzes M1 to M8 in order |
+| MATLAB → hat | `A30` … `A200` | set the alert distance in cm |
+| MATLAB → hat | `P1`, `P0` | pause on, off |
+| hat → MATLAB | `OK,T3` or `ERR,T9: motor must be T1 to T8 or TA` | the answer to each command |
+
+The hat reads a command one character at a time, only what has already arrived (`readStringUntil` would stop the
+sensors for up to 1 s). A pause from MATLAB ends by itself after 10 s without a command; while its pause button is
+on, MATLAB sends `P1` again every 4 s. The Serial Monitor's table of distances stays on the same cable: MATLAB
+reads only lines that start with `D,`, `IP,`, `OK,` or `ERR,`, so people and MATLAB can share it, and the sketch
+needs no switch between the two. Together they use about a tenth of the cable's speed.
+
+## Two ways to connect
+
+MATLAB needs no Support Package: the hat prints lines of text with `Serial.println` on the USB cable, and MATLAB
+reads them with `serialport` and sends commands with `writeline`. On Wi-Fi the hat runs a small web server for the
+web page.
+
+| Step | Where our project does it |
+|---|---|
+| No Support Package: `serialport` in place of `arduino()` | `smart_hat_matlab.m` section 6: `serialport(PORT, 115200)` |
+| The board reads a short command and acts on it | sketch section 11 reads `T1`–`T8`, `TA`, `A30`–`A200`, `P1`, `P0` one character at a time and answers `OK` or `ERR` |
+| MATLAB sends a command with `writeline` | every button and the slider in the MATLAB window send one `writeline` |
+| A MATLAB window with buttons and live readings | the MATLAB window; it reads with a callback, so it needs no timer |
+| The board prints one line of readings with `Serial.println` | the `D,…` line 5 times a second, and `IP,…` every 5 s |
+| MATLAB opens the port and reads a line: `pause(2)`, `flush`, `readline`, `split`, `str2double` | the same calls in section 6 and in `onLine` |
+| MATLAB reads each line as soon as it arrives: `configureTerminator(s, "CR/LF")` and `configureCallback(s, "terminator", …)` | the same two calls: `onLine` runs for every line, no timer and no loop |
+| A window that updates with each new line, with a gauge | one window, updated by that callback, with a gauge for the closest obstacle |
+| Close the port: `clear s` or `delete(s)` | closing the window runs `delete(s)` |
+
+**Who is the client, and who is the server?** Over USB the hat is the client and MATLAB the server; over Wi-Fi the
+hat is the HTTP server and the web page / MATLAB are clients.
 
 ## Change the page
 

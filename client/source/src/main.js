@@ -61,7 +61,7 @@ const els = {
   dTitle: $('#d-title'), dNum: $('#d-num'), dUnit: $('#d-unit'), dState: $('#d-state'), dMotorBar: $('#d-motor-bar'), dMotorPct: $('#d-motor-pct'),
   dMotorName: $('#d-motor-name'), dSpark: $('#d-spark'), dWiring: $('#d-wiring'), dTest: $('#d-test'), dTestLabel: $('#d-test .btn__label'), dBack: $('#d-back'),
   testAll: $('#test-all'), demo: $('#demo'), demoLabel: $('#demo .btn__label'), demoLine: $('#demo-line'), demoBar: $('#demo-bar'),
-  help: $('#help'), live: $('#live-region'), ipStatus: $('#ip-status'),
+  help: $('#help'), live: $('#live-region'), ipStatus: $('#ip-status'), ipSteps: $('#ip-steps'),
   views: $('.views'), viewThumb: $('.views__thumb'), viewBtns: [...document.querySelectorAll('.views__btn')], focus: $('#stage-focus'), stageGl: $('#stage-gl'),
 };
 
@@ -358,6 +358,8 @@ function setLink(link) {
   els.stage.classList.toggle('is-stale', link === 'reconnecting' && mode === 'live');
   els.stageGl.classList.toggle('is-stale', link === 'reconnecting' && mode === 'live');
   els.demo.hidden = link !== 'sim';
+  // the three Wi-Fi steps under the address: shown until the hat answers, hidden while it is live
+  els.ipSteps.hidden = link === 'live';
   // the hat answers about five times a second; only a change of link is written, so it is read out once
   if (changed) els.ipStatus.textContent = LINK_SAID[link];
   if (changed) tell('link', { link, base: link === 'sim' ? null : live.base });
@@ -371,6 +373,8 @@ if (hosted) {
   $('#hosted-note').hidden = false;
   els.ip.disabled = true;
   els.connect.disabled = true;
+  // (the last of the three steps: the address goes into the downloaded page, not this one)
+  $('#ip-step-last').textContent = 'Type it in the downloaded page and press Connect.';
 }
 
 function connect() {
@@ -379,7 +383,7 @@ function connect() {
   if (!base) {
     els.ip.setAttribute('aria-invalid', 'true');
     els.help.hidden = false;
-    els.help.textContent = 'Write the hat’s address as four numbers with dots, as the Serial Monitor shows it, for example 192.168.43.17.';
+    els.help.textContent = 'Write the hat’s address as four numbers with dots, as the Serial Monitor shows it, for example 172.20.10.2.';
     els.ip.focus();
     return;
   }

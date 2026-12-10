@@ -75,12 +75,20 @@
         <form id="ip-form" class="ipform" novalidate>
           <label for="hat-ip" class="ipform__label">Hat IP</label>
           <div class="ipform__row">
-            <input id="hat-ip" name="hat-ip" class="ipform__field" type="text" inputmode="decimal" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="192.168.43.17" aria-describedby="help">
+            <input id="hat-ip" name="hat-ip" class="ipform__field" type="text" inputmode="decimal" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="172.20.10.2" aria-describedby="help">
             <button id="connect" class="btn btn--primary" type="submit"><span class="btn__label">Connect to the hat</span><svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></button>
           </div>
           <p id="ip-status" class="sr-only" role="status"></p>
           <!-- shown only when the page is opened from a https address, such as the hosted demo on GitHub Pages (main.js) -->
           <p id="hosted-note" class="ipform__note" hidden>Live mode: <a href="https://github.com/Mohammad-Maasfeh/smart-hat-client-server">download this repo</a> and open client/index.html on a laptop on the hat&rsquo;s hotspot (browsers block https pages from calling the hat).</p>
+          <!-- the Wi-Fi steps in three lines, shown while no hat answers (main.js hides them once the page is live) -->
+          <div id="ip-steps" class="ipsteps">
+            <ol class="ipsteps__list">
+              <li>Hat and laptop on one iPhone hotspot (Maximize Compatibility).</li>
+              <li>Get the hat&rsquo;s IP from MATLAB or the Serial Monitor.</li>
+              <li><span><span id="ip-step-last">Type it above and press Connect.</span> <a class="link ipsteps__more" href="#how-to-connect">Full guide</a></span></li>
+            </ol>
+          </div>
         </form>
         <div class="ctl">
           <div class="ctl__head"><label for="alert" class="ctl__label">Alert distance</label><output id="alert-out" for="alert" class="ctl__value">100 cm</output></div>
@@ -218,9 +226,63 @@
             </svg>
           </div>
           <span class="flow__name">The hat</span>
-          <span class="flow__sub"><span id="flow-ip">192.168.43.17</span>, port 80</span>
+          <span class="flow__sub"><span id="flow-ip">172.20.10.2</span>, port 80</span>
         </div>
         <div class="flow__key" aria-hidden="true"><span class="flow__k flow__k--ask">question</span><span class="flow__k flow__k--answer">answer</span><span>slowed down to follow: a real one takes about 0.03 s</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- "How to connect": the two ways to reach the hat, each a card of numbered steps with a small line drawing
+       beside each step (side by side on a wide screen, one above the other on a phone), the note on the hosted
+       page under the Wi-Fi card, and what to check when nothing connects. The panel at the top links here. -->
+  <section class="connect" id="how-to-connect" aria-labelledby="connect-h">
+    <div class="wrap">
+      <div class="grid connect__head">
+        <div class="connect__words">
+          <h2 id="connect-h">How to connect</h2>
+          <p class="t-lead">Two ways in. The USB cable takes MATLAB straight to the hat. Wi-Fi takes this page to the hat through a phone hotspot. Both can run at once.</p>
+        </div>
+      </div>
+      <div class="grid connect__ways">
+        <article class="way" aria-labelledby="way-usb-h">
+          <div class="way__head">
+            <span class="badge way__badge">USB</span>
+            <h3 id="way-usb-h" class="way__title">USB cable: MATLAB</h3>
+            <p class="way__role">The hat is the client, MATLAB the server.</p>
+          </div>
+          <ol class="way__steps">
+            <li><span class="way__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2.5" y="11" width="12" height="7" rx="3.5"/><path d="M6 14.5h5"/><path d="M14.5 14.5h2.5a3.5 3.5 0 0 0 3.5-3.5V3.5"/></svg></span><p>Plug the hat&rsquo;s USB-C cable into the laptop.</p></li>
+            <li><span class="way__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="15" rx="2"/><path d="M3 8.5h18M10 11.5l4 4M14 11.5l-4 4"/></svg></span><p>Close the Arduino IDE Serial Monitor (only one program can use the port).</p></li>
+            <li><span class="way__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.5 15.5 12 10 15.5z"/></svg></span><p>Open <code>smart_hat_matlab.m</code> and press Run. It finds the port by itself.</p></li>
+            <li><span class="way__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4.5 18.5a9 9 0 1 1 15 0"/><path d="M12 13.5l3.6-3.6"/><path class="dot" d="M12 13.5h.01"/><path d="M7.2 9.2l.9.9M12 6.8v1.2M5.8 14h1.2M17 14h1.2"/></svg></span><p>Live readings appear, with the hat&rsquo;s IP for the web page.</p></li>
+          </ol>
+          <p class="way__note"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.3"/><path d="M8 7.2v3.9M8 4.9v.1"/></svg><span>No IP and no Support Package needed: the hat sends a line of readings 5 times a second at 115200 baud, and MATLAB sends each command back with <code>writeline</code>.</span></p>
+        </article>
+        <article class="way" aria-labelledby="way-wifi-h">
+          <div class="way__head">
+            <span class="badge way__badge">This page</span>
+            <h3 id="way-wifi-h" class="way__title">Wi-Fi: web page</h3>
+            <p class="way__role">The hat is the HTTP server, this page the client.</p>
+          </div>
+          <ol class="way__steps">
+            <li><span class="way__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M9.2 10a4 4 0 0 1 5.6 0M10.6 12.2a2 2 0 0 1 2.8 0"/><path class="dot" d="M12 14.6h.01"/><path d="M10.5 18.5h3"/></svg></span><p>iPhone: Settings &gt; Personal Hotspot &gt; turn on &ldquo;Allow Others to Join&rdquo; and &ldquo;Maximize Compatibility&rdquo;.</p></li>
+            <li><span class="way__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle class="fill" cx="12.0" cy="3.5" r="1.6"/><circle class="fill" cx="18.0" cy="6.0" r="1.6"/><circle class="fill" cx="20.5" cy="12.0" r="1.6"/><circle class="fill" cx="18.0" cy="18.0" r="1.6"/><circle class="fill" cx="12.0" cy="20.5" r="1.6"/><circle class="fill" cx="6.0" cy="18.0" r="1.6"/><circle class="fill" cx="3.5" cy="12.0" r="1.6"/><circle class="fill" cx="6.0" cy="6.0" r="1.6"/></svg></span><p>Turn the hat on. M1 to M8 buzz once: the hat is ready.</p></li>
+            <li><span class="way__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4.5 16.5v-9A1.5 1.5 0 0 1 6 6h12a1.5 1.5 0 0 1 1.5 1.5v9"/><path d="M2.5 16.5h19l-1.2 2.5H3.7z"/><path d="M9.3 11a3.8 3.8 0 0 1 5.4 0"/><path class="dot" d="M12 13.4h.01"/></svg></span><p>Join the laptop to the same hotspot.</p></li>
+            <li><span class="way__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2.5" y="7" width="19" height="10" rx="2"/><path class="dot" d="M7 12h.01M10.3 12h.01M13.7 12h.01M17 12h.01"/></svg></span><p>Get the hat&rsquo;s IP (looks like <code>172.20.10.x</code>) from the MATLAB window or the Serial Monitor (115200).</p></li>
+            <li><span class="way__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v11M7.5 9.5 12 14l4.5-4.5"/><path d="M4 15.5V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3.5"/></svg></span><p><a href="https://github.com/Mohammad-Maasfeh/smart-hat-client-server/archive/refs/heads/main.zip">Download this repo</a>, open <code>client/index.html</code>, type the IP and press Connect.</p></li>
+          </ol>
+          <p class="way__note"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.3"/><path d="M8 7.2v3.9M8 4.9v.1"/></svg><span>The live github.io page runs a simulation. Browsers block it from talking to the hat (https to http), so connect from the downloaded <code>client/index.html</code>.</span></p>
+        </article>
+      </div>
+      <div class="connect__help">
+        <h3 id="connect-help-h" class="connect__help-title">Not connecting?</h3>
+        <ul class="checks connect__checks" aria-labelledby="connect-help-h">
+          <li>The hat and the laptop on the same hotspot.</li>
+          <li>2.4 GHz: Maximize Compatibility turned on.</li>
+          <li>The IP typed exactly as the hat shows it.</li>
+          <li>The hat turned on (M1 to M8 buzzed).</li>
+        </ul>
       </div>
     </div>
   </section>
@@ -239,7 +301,7 @@
             <button class="ask" type="button" data-ask="settings" data-path="/settings?alert=60"><span class="ask__q">Warn me at 60 cm.</span><svg class="ask__pic ask__pic--settings" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle class="ap-alert" cx="32" cy="32" r="29"/><circle class="ap-head" cx="32" cy="32" r="15"/><circle class="ap-dot" style="--i:0" cx="32.0" cy="10.0" r="3.4"/><circle class="ap-dot" style="--i:1" cx="47.6" cy="16.4" r="3.4"/><circle class="ap-dot" style="--i:2" cx="54.0" cy="32.0" r="3.4"/><circle class="ap-dot" style="--i:3" cx="47.6" cy="47.6" r="3.4"/><circle class="ap-dot" style="--i:4" cx="32.0" cy="54.0" r="3.4"/><circle class="ap-dot" style="--i:5" cx="16.4" cy="47.6" r="3.4"/><circle class="ap-dot" style="--i:6" cx="10.0" cy="32.0" r="3.4"/><circle class="ap-dot" style="--i:7" cx="16.4" cy="16.4" r="3.4"/></svg><code class="ask__path">/settings?alert=60</code><span class="ask__what">Sets the alert distance, anything from 30 to 200 cm.</span></button>
             <button class="ask" type="button" data-ask="pause" data-path="/pause?on=1"><span class="ask__q">Stop buzzing.</span><svg class="ask__pic ask__pic--pause" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle class="ap-head" cx="32" cy="32" r="15"/><circle class="ap-dot" style="--i:0" cx="32.0" cy="10.0" r="3.4"/><circle class="ap-dot" style="--i:1" cx="47.6" cy="16.4" r="3.4"/><circle class="ap-dot" style="--i:2" cx="54.0" cy="32.0" r="3.4"/><circle class="ap-dot" style="--i:3" cx="47.6" cy="47.6" r="3.4"/><circle class="ap-dot" style="--i:4" cx="32.0" cy="54.0" r="3.4"/><circle class="ap-dot" style="--i:5" cx="16.4" cy="47.6" r="3.4"/><circle class="ap-dot" style="--i:6" cx="10.0" cy="32.0" r="3.4"/><circle class="ap-dot" style="--i:7" cx="16.4" cy="16.4" r="3.4"/><rect class="ap-bar" x="26.5" y="25" width="4" height="14" rx="1.2"/><rect class="ap-bar" x="33.5" y="25" width="4" height="14" rx="1.2"/></svg><code class="ask__path">/pause?on=1</code><span class="ask__what">Stops every motor; on=0 starts them again.</span></button>
           </div>
-          <p class="how__tip">A browser can ask too: with the laptop on the hotspot, type <code>http://192.168.43.17/data</code> in the address bar.</p>
+          <p class="how__tip">A browser can ask too: with the laptop on the hotspot, type <code>http://172.20.10.2/data</code> in the address bar.</p>
         </div>
         <div class="how__answer ui ui-json">
           <div class="ans__head"><span class="ans__title">The hat&rsquo;s newest answer</span><span id="flow-age" class="ans__age">--</span></div>
@@ -260,7 +322,7 @@
       <div class="grid code__head">
         <div class="code__words">
           <h2 id="code-h">The two programs that run the hat</h2>
-          <p class="t-lead">smart_hat_8way runs on the Arduino inside the hat. smart_hat_matlab reads the hat from a laptop, the way this page does. Every section opens with a plain-English comment; pick one in the list to jump to it.</p>
+          <p class="t-lead">smart_hat_8way runs on the Arduino inside the hat. smart_hat_matlab reads the hat from a laptop, over the USB cable, or over Wi-Fi the way this page does. Every section opens with a plain-English comment; pick one in the list to jump to it.</p>
         </div>
         <form id="sketch-form" class="form code__form" autocomplete="off">
           <label class="field">Hotspot name, 2.4 GHz<input id="hs-name" type="text" spellcheck="false" autocapitalize="off" maxlength="32"></label>
@@ -288,6 +350,45 @@
           </div>
           <div id="code-lines" class="code__lines"></div>
         </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- "Two ways to connect": who is the client and who is the server on each of the hat's two links (the USB cable
+       for MATLAB, Wi-Fi for this page), with a small picture of who asks whom, then each step of the USB link beside
+       the place in our two programs that does it. -->
+  <section class="twoway" id="two-ways" aria-labelledby="twoway-h">
+    <div class="wrap">
+      <div class="grid twoway__head">
+        <div class="twoway__words">
+          <h2 id="twoway-h">Two ways to connect</h2>
+          <p class="t-lead">MATLAB needs no Support Package: the hat prints lines of text on the USB cable, and MATLAB reads them with serialport and answers with writeline. On Wi-Fi the hat runs a small web server for this page.</p>
+        </div>
+        <div class="twoway__answer">
+          <p class="twoway__q">Who is the client, and who is the server?</p>
+          <p class="twoway__a">Over USB the hat is the client and MATLAB the server; over Wi-Fi the hat is the HTTP server and the web page and MATLAB are its clients.</p>
+          <div class="cs" aria-hidden="true">
+            <p class="cs__row"><span class="cs__via">USB</span><span class="cs__who">Hat<em>client</em></span><span class="cs__arrow">readings &rarr;</span><span class="cs__who">MATLAB<em>server</em></span></p>
+            <p class="cs__row"><span class="cs__via">Wi-Fi</span><span class="cs__who">Page, MATLAB<em>clients</em></span><span class="cs__arrow">GET &rarr;</span><span class="cs__who">Hat<em>HTTP server</em></span></p>
+          </div>
+        </div>
+      </div>
+      <div class="twoway__table-box">
+        <table class="twoway__table">
+          <caption class="sr-only">Each step of the USB link and where our project does it</caption>
+          <thead><tr><th scope="col">Step</th><th scope="col">Where our project does it</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">No Support Package: <code>serialport</code> in place of <code>arduino()</code></th><td><code>smart_hat_matlab.m</code> section 6 opens the cable with <code>serialport(PORT, 115200)</code>. No <code>arduino()</code> and no Support Package.</td></tr>
+            <tr><th scope="row">The board reads a short command and acts on it</th><td>The sketch (section 11) reads <code>T1</code> to <code>T8</code>, <code>TA</code>, <code>A30</code> to <code>A200</code>, <code>P1</code>, <code>P0</code> and answers <code>OK</code> or <code>ERR</code>. It reads one character at a time, never <code>readStringUntil</code>, so the sensors never wait.</td></tr>
+            <tr><th scope="row">MATLAB sends a command with <code>writeline</code></th><td>Every button and the slider in the MATLAB window send one <code>writeline</code>: <code>T3</code>, <code>TA</code>, <code>A120</code>, <code>P1</code>.</td></tr>
+            <tr><th scope="row">A MATLAB window with buttons and live readings</th><td>The MATLAB window: radar, table, slider and buttons. It reads with a callback, so it needs no timer.</td></tr>
+            <tr><th scope="row">The board prints one line of readings with <code>Serial.println</code></th><td>The hat prints <code>D,</code> 8 distances, 8 strengths, the alert distance and the pause, 5 times a second, and <code>IP,</code> its address every 5 s.</td></tr>
+            <tr><th scope="row">MATLAB opens the port and reads a line: <code>pause(2)</code>, <code>flush</code>, <code>readline</code>, <code>split</code>, <code>str2double</code></th><td>The same calls in section 6 and in <code>onLine</code>, which splits each line at its commas.</td></tr>
+            <tr><th scope="row">MATLAB reads each line as soon as it arrives: <code>configureTerminator</code> and <code>configureCallback</code></th><td><code>&quot;CR/LF&quot;</code> and <code>&quot;terminator&quot;</code>: MATLAB runs <code>onLine</code> for every line, with no timer and no loop.</td></tr>
+            <tr><th scope="row">A window that updates with each new line, with a gauge</th><td>One window, updated by that callback, with a gauge for the closest obstacle.</td></tr>
+            <tr><th scope="row">Close the port: <code>clear s</code> or <code>delete(s)</code></th><td>Closing the window runs <code>delete(s)</code>, so the Serial Monitor can use the port again.</td></tr>
+          </tbody>
+        </table>
       </div>
     </div>
   </section>
@@ -451,8 +552,8 @@
       <ol class="rows steps">
         <li><span class="rows__name">Upload <a href="#code">smart_hat_8way</a></span><p>Download the Arduino folder with your hotspot&rsquo;s name and password, open it in the Arduino IDE and press Upload.</p></li>
         <li><span class="rows__name">Turn on the phone&rsquo;s hotspot</span><p>Set it to 2.4 GHz (the hat cannot see 5 GHz), and join it from this laptop too.</p></li>
-        <li><span class="rows__name">Read the hat&rsquo;s IP address</span><p>The Serial Monitor prints it at 115200 baud, and the LED matrix on the board scrolls it.</p></li>
-        <li><span class="rows__name">Connect</span><p>Type it in Hat IP at the top of this page, or in HAT_IP in the MATLAB program, then press Connect (or Run).</p></li>
+        <li><span class="rows__name">Read the hat&rsquo;s IP address</span><p>The MATLAB window shows it over the USB cable, the Serial Monitor prints it at 115200 baud, and the LED matrix on the board scrolls it.</p></li>
+        <li><span class="rows__name">Connect</span><p>Type it in Hat IP at the top of this page and press Connect. MATLAB needs no IP on the USB cable: press Run (<a href="#how-to-connect">how to connect</a>).</p></li>
       </ol>
     </div>
     <div class="group">

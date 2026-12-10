@@ -490,7 +490,7 @@ function init() {
   scene.add(arduino);
   arduino.updateMatrixWorld(true);
   const ARDUINO_TOP = arduino.localToWorld(V().set(0, 3, 0));
-  let hatIp = '192.168.43.17';
+  let hatIp = '172.20.10.2';
   let ledText = textColumns(hatIp);
 
   // ---- the PCA9685 board (it drives the 8 motors through the ULN2803), and a power bank

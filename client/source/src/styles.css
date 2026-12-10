@@ -976,3 +976,111 @@ main > section.pcb > .wrap { height: auto; }
 @media (prefers-reduced-motion: reduce) {
   .pcb__poster, .pcb__gl, .pcbv__thumb { transition: none; }
 }
+
+/* ---------------------------------------------------------------- the three Wi-Fi steps in the panel
+   Under the address, while no hat answers (main.js hides them once the page is live), with the way to the full
+   guide ("How to connect") under them. */
+.ipsteps { display: grid; gap: var(--s-2); }
+.ipsteps[hidden] { display: none; }
+.ipsteps__list { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; counter-reset: ipstep;
+  font-size: var(--t-small); line-height: 1.4; color: color-mix(in oklab, var(--ink) 80%, var(--muted)); }
+.ipsteps__list li { counter-increment: ipstep; display: grid; grid-template-columns: 1.5em minmax(0, 1fr); }
+.ipsteps__list li::before { content: counter(ipstep); font: 500 var(--t-label)/1.55 var(--font-mono); color: var(--accent); }
+.ipsteps__more { display: inline-flex; margin-left: var(--s-2); color: var(--ink); white-space: nowrap; }
+
+/* ---------------------------------------------------------------- "How to connect"
+   After "How this page talks to the hat". The head, then the two ways as two cards (side by side from 1024 px,
+   one above the other below), then what to check when nothing connects. Each step is a small line drawing in a
+   square, its number and one line; a thin line joins the squares, so the steps read as one path. Like the PCB
+   section, it grows past one screen rather than squeeze the cards. */
+main > section.connect, main > section.twoway { height: auto; min-height: 100vh; min-height: 100svh; }
+main > section.connect > .wrap, main > section.twoway > .wrap { height: auto; }
+.connect__head, .twoway__head { align-items: start; row-gap: var(--s-5); margin-bottom: var(--s-6); }
+.connect__words, .twoway__words { display: grid; gap: var(--s-4); align-content: start; max-width: 760px; }
+.connect__words .t-lead, .twoway__words .t-lead { margin: 0; }
+.connect__ways { align-items: stretch; row-gap: var(--s-5); }
+@media (min-width: 1024px) {
+  .connect__words { grid-column: 1 / span 7; }
+  .connect__ways > .way { grid-column: span 6; }
+}
+.way { display: flex; flex-direction: column; gap: var(--s-5); min-width: 0; padding: var(--s-6);
+  border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--card); }
+.way__head { display: grid; gap: var(--s-2); justify-items: start; }
+.way__badge { height: 26px; font: 600 var(--t-label)/1 var(--font-mono); }
+.way__title { margin: 0; font: var(--display-weight) var(--t-h3)/1.2 var(--font-display); letter-spacing: -0.02em; }
+.way__role { margin: 0; font-size: var(--t-small); color: var(--muted); }
+.way__steps { display: grid; margin: 0; padding: 0; list-style: none; counter-reset: way; }
+.way__steps > li { counter-increment: way; position: relative; display: grid; grid-template-columns: 44px minmax(0, 1fr);
+  column-gap: var(--s-4); align-items: start; padding-bottom: var(--s-4); }
+.way__steps > li:last-child { padding-bottom: 0; }
+/* the thin line from one step's square down to the next one's */
+.way__steps > li:not(:last-child)::after { content: ""; position: absolute; left: 21.5px; top: 48px; bottom: 4px; width: 1px; background: var(--line-strong); }
+.way__icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--r-md);
+  border: 1px solid var(--line-strong); background: color-mix(in oklab, var(--accent) 12%, var(--p-bg)); color: var(--ink); }
+.way__icon svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.way__icon svg .dot { stroke-width: 2.6; }
+.way__icon svg .fill { fill: var(--accent); stroke: none; }
+/* the line beside the square: its number hangs in the margin, so a second line starts under the words */
+.way__steps p { margin: 0; padding: 10px 0 0 24px; text-indent: -24px; line-height: 1.5; color: color-mix(in oklab, var(--ink) 86%, var(--muted)); }
+.way__steps p::before { content: counter(way); display: inline-block; width: 24px; text-indent: 0; font: 500 var(--t-small)/1 var(--font-mono); color: var(--accent); }
+.way__steps code, .way__note code { font-size: 14px; color: var(--ink); overflow-wrap: anywhere; }
+.way__steps a { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
+/* the note under the Wi-Fi card: why the hosted page stays a simulation */
+.way__note { display: flex; gap: 10px; margin: auto 0 0; padding: var(--s-3) var(--s-4); border-radius: var(--r-md); border: 1px solid var(--line);
+  background: color-mix(in oklab, var(--p-bg) 60%, #000); font-size: var(--t-small); line-height: 1.45; color: color-mix(in oklab, var(--ink) 80%, var(--muted)); }
+.way__note svg { flex: none; width: 16px; height: 16px; margin-top: 2px; fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-linecap: round; }
+/* "Not connecting?": four things to check, in a row on a wide screen */
+.connect__help { display: grid; gap: var(--s-4); margin-top: var(--s-6); padding-top: var(--s-5); border-top: 1px solid var(--line); }
+.connect__help-title { margin: 0; font: 600 var(--t-card)/1.3 var(--font-text); }
+.connect__checks { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--s-3) var(--s-5); margin: 0; padding: 0; list-style: none;
+  font-size: var(--t-small); line-height: 1.45; color: color-mix(in oklab, var(--ink) 82%, var(--muted)); }
+@media (min-width: 1024px) {
+  .connect__help { grid-template-columns: 200px minmax(0, 1fr); align-items: start; }
+  .connect__checks { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 639px) {
+  .way { padding: var(--s-5) var(--s-4); }
+  .way__steps > li { grid-template-columns: 40px minmax(0, 1fr); column-gap: var(--s-3); }
+  .way__steps > li:not(:last-child)::after { left: 19.5px; top: 44px; }
+  .way__icon { width: 40px; height: 40px; }
+  .way__steps p { padding-top: 8px; }
+}
+
+/* ---------------------------------------------------------------- "Two ways to connect"
+   After the two programs. The head (the words, and beside them who is the client and who the server, with a small
+   picture of who asks whom on each link), then the table: each step of the USB link and where our programs do it.
+   On a phone each row of the table is one block, the step over our part. */
+@media (min-width: 1024px) {
+  .twoway__words { grid-column: 1 / span 6; }
+  .twoway__answer { grid-column: 8 / span 5; }
+}
+.twoway__answer { display: grid; gap: var(--s-3); padding: var(--s-5); border-radius: var(--r-lg); border: 1px solid var(--line); background: var(--card); }
+.twoway__q { margin: 0; font: 500 var(--t-label)/1.4 var(--font-mono); color: var(--accent); }
+.twoway__a { margin: 0; font: 500 var(--t-card)/1.45 var(--font-text); color: var(--ink); text-wrap: pretty; }
+/* one grid for both rows (each row's cells sit in it), so the boxes of the two links line up */
+.cs { display: grid; grid-template-columns: 3.4em minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: var(--s-2); margin-top: var(--s-1); font-size: var(--t-small); }
+.cs__row { display: contents; }
+.cs__via { font: 500 var(--t-label)/1 var(--font-mono); color: var(--muted); }
+.cs__who { display: grid; gap: 2px; padding: 8px 10px; border-radius: var(--r-sm); border: 1px solid var(--line-strong); background: var(--p-bg); font-weight: 600; line-height: 1.2; }
+.cs__who em { font: 400 var(--t-label)/1.2 var(--font-mono); font-style: normal; color: var(--muted); }
+.cs__arrow { font: 500 var(--t-label)/1 var(--font-mono); color: var(--accent); white-space: nowrap; }
+.twoway__table-box { overflow-x: auto; border-radius: var(--r-lg); border: 1px solid var(--line); background: var(--card); }
+.twoway__table { width: 100%; border-collapse: collapse; font-size: var(--t-small); line-height: 1.45; }
+.twoway__table th, .twoway__table td { padding: var(--s-3) var(--s-5); text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+.twoway__table tbody tr:last-child > * { border-bottom: 0; }
+.twoway__table thead th { font: 500 var(--t-label)/1.3 var(--font-mono); color: var(--muted); background: color-mix(in oklab, var(--p-bg) 60%, #000); }
+.twoway__table tbody th { width: 42%; font-weight: 600; color: var(--ink); }
+.twoway__table td { color: color-mix(in oklab, var(--ink) 82%, var(--muted)); }
+.twoway__table code { font-size: 13px; color: var(--ink); overflow-wrap: anywhere; }
+@media (max-width: 639px) {
+  .twoway__table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .twoway__table, .twoway__table tbody, .twoway__table tr, .twoway__table th, .twoway__table td { display: block; width: auto; }
+  .twoway__table tbody th { padding: var(--s-3) var(--s-4) 4px; border-bottom: 0; }
+  .twoway__table td { padding: 0 var(--s-4) var(--s-3); }
+  .twoway__table tbody tr { border-bottom: 1px solid var(--line); }
+  .twoway__table tbody tr:last-child { border-bottom: 0; }
+  .twoway__answer { padding: var(--s-4); }
+  .twoway__table tbody th { width: auto; }
+  .cs { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+  .cs__via { grid-column: 1 / -1; margin-top: var(--s-1); }
+}

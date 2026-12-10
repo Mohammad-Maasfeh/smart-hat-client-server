@@ -12,19 +12,33 @@
 //  - Then each sensor drives its own motor: silent when nothing is inside the
 //    alert distance, stronger the closer the object, full power at 20 cm.
 //
-//  CLIENT-SERVER (only when USE_WIFI is true)
-//  The hat is the SERVER: it owns the sensors and the motors. It joins the
-//  phone hotspot and answers a web page (the CLIENT) with a small HTTP API.
-//  Every answer is JSON, and any web page may ask (CORS header "*").
-//    GET /data               the 8 distances, the 8 motors, the settings
-//    GET /test?m=1 ... 8     buzz that motor for 0.5 s  (m=all: replay the start-up pulse)
-//    GET /settings?alert=cm  change the alert distance live (30 to 200 cm)
-//    GET /pause?on=1         pause all vibration  (on=0 resumes it)
+//  TWO WAYS TO TALK TO THE HAT
+//  1. The USB cable, for MATLAB.
+//     Here the hat is the CLIENT: it sends its readings to MATLAB, the SERVER,
+//     which shows them and sends commands back. Plain text, one line each:
+//       hat -> MATLAB, 5 times a second, all the readings in one line:
+//         D,<8 distances in cm, -1 = nothing within 2 m>,<8 strengths in %>,<alert cm>,<paused 0/1>
+//       hat -> MATLAB, every 5 s once the hat is on Wi-Fi:   IP,172.20.10.2
+//       MATLAB -> hat, one short command per line:
+//         T1 ... T8     buzz that motor for 0.5 s      TA   buzz M1 to M8 in order
+//         A30 ... A200  set the alert distance in cm   P1 / P0   pause on / off
+//       The hat answers each command with OK,<command> or ERR,<reason>.
+//     This part works the same when USE_WIFI is false.
+//  2. Wi-Fi, for the web page (only when USE_WIFI is true).
+//     Here the hat is the SERVER: it owns the sensors and the motors. It joins
+//     the phone hotspot and answers a web page (the CLIENT) with a small HTTP
+//     API. Every answer is JSON, and any web page may ask (CORS header "*").
+//       GET /data               the 8 distances, the 8 motors, the settings
+//       GET /test?m=1 ... 8     buzz that motor for 0.5 s  (m=all: replay the start-up pulse)
+//       GET /settings?alert=cm  change the alert distance live (30 to 200 cm)
+//       GET /pause?on=1         pause all vibration  (on=0 resumes it)
 //
 //  SAFETY FIRST
 //  The sensors drive the motors in every case. Between two sensor readings
-//  the network gets one short step at most, it never waits for the web page,
-//  and the hat works exactly the same with no Wi-Fi at all.
+//  the network and the USB cable get one short step at most, they never wait
+//  for MATLAB or the web page, and the hat works exactly the same with no
+//  Wi-Fi and no cable at all. A pause ends by itself after 10 s of silence
+//  from the one who asked for it.
 // =============================================================================
 
 
@@ -34,7 +48,8 @@
 // true  : the hat + the Wi-Fi server for the web page.
 // false : the plain hat, sensors and motors only. The Wi-Fi code is not even
 //         built, so this is the safe version if Wi-Fi gives trouble at the demo.
-// The hat logic (sections 4 to 7) is the same code in both cases.
+// The hat logic (sections 4 to 8) and the USB cable for MATLAB (section 11)
+// are the same code in both cases.
 #define USE_WIFI true
 
 
@@ -68,7 +83,9 @@ const uint8_t ECHO_PIN[SENSOR_COUNT] = { 3,  5,  7,  9, 11,  12, A1, A3 };
 // 4. THE NUMBERS, AND WHY
 // -----------------------------------------------------------------------------
 
-// Serial Monitor speed. Set the Serial Monitor to the same number.
+// USB cable speed: 115200 baud. Set the Serial Monitor, and MATLAB's serialport(),
+// to the same number. (115200 baud carries about 11 500 characters a second; the
+// table and the D lines need about 1 200.)
 const long SERIAL_BAUD = 115200;
 
 // Alert distance at start-up: 100 cm.
@@ -134,11 +151,25 @@ const uint16_t PWM_MAX = 4095;     // the PCA9685 counts 0 to 4095 in one PWM pe
 const unsigned long PULSE_ON_MS  = 200;
 const unsigned long PULSE_GAP_MS = 100;
 
-// A test buzz from the web page lasts 0.5 s.
+// A test buzz (from MATLAB or the web page) lasts 0.5 s.
 const unsigned long TEST_MS = 500;
 
 // The Serial Monitor shows the 8 distances and strengths 4 times a second.
 const unsigned long PRINT_EVERY_MS = 250;
+
+// MATLAB gets one D line every 200 ms, so 5 times a second, as often as the web
+// page asks. That is about as often as each sensor is read (6 times a second).
+const unsigned long DATA_EVERY_MS = 200;
+
+// Once the hat is on Wi-Fi it repeats its IP line every 5 s, so MATLAB learns it
+// even when it was started after the hat.
+const unsigned long IP_EVERY_MS = 5000;
+
+// A pause lasts only while the one who asked for it (MATLAB on the cable, or the
+// web page on Wi-Fi) keeps talking to the hat. After 10 s of silence the vibration
+// comes back by itself, so the wearer is never left without warnings because a
+// laptop went to sleep or a cable came out.
+const unsigned long PAUSE_NEEDS_CLIENT_MS = 10000;
 
 
 // -----------------------------------------------------------------------------
@@ -154,9 +185,15 @@ uint8_t motorMode[SENSOR_COUNT];       // 0 = off, 1 = on (driven by its sensor)
 uint16_t sentDuty[SENSOR_COUNT];       // last value sent to the PCA9685, so we only send changes
 
 int  alertCm = ALERT_DEFAULT_CM;       // the alert distance in use
-bool paused  = false;                  // true = all vibration paused (from the web page)
+bool paused  = false;                  // true = all vibration paused (by MATLAB or the web page)
 
-// Test buzzes from the web page
+// Who can pause the hat, and when each one last spoke to it
+const uint8_t FROM_USB = 0;            // MATLAB on the USB cable
+const uint8_t FROM_WEB = 1;            // the web page (or MATLAB) on Wi-Fi
+uint8_t       pausedBy = FROM_USB;     // who asked for the pause now in force
+unsigned long lastHeardMs[2];          // [FROM_USB] last USB command, [FROM_WEB] last web request
+
+// Test buzzes from MATLAB or the web page
 bool          testOn[SENSOR_COUNT];
 unsigned long testStartMs[SENSOR_COUNT];
 bool          replayOn = false;        // replaying the start-up pulse (m=all)
@@ -275,7 +312,7 @@ void updateMotors() {
     if (testOn[i] && now - testStartMs[i] >= TEST_MS) testOn[i] = false;   // test over
     uint8_t percent;
     if (testActive(i, now)) {
-      percent = 100;                 // a test from the web page buzzes even while paused
+      percent = 100;                 // a test (MATLAB or web page) buzzes even while paused
       motorMode[i] = 2;
     } else if (paused) {
       percent = 0;
@@ -316,9 +353,18 @@ void startReplay() {
 // -----------------------------------------------------------------------------
 // 8. ONE STEP OF THE HAT  (called on every turn of loop())
 // -----------------------------------------------------------------------------
-// If 20 ms have passed, read the next sensor. Then update all 8 motors.
+// End a pause whose owner went quiet. If 20 ms have passed, read the next sensor.
+// Then update all 8 motors.
 void hatStep() {
   unsigned long now = millis();
+
+  // A pause only lasts while the one who asked for it keeps talking (PAUSE_NEEDS_CLIENT_MS).
+  if (paused && now - lastHeardMs[pausedBy] > PAUSE_NEEDS_CLIENT_MS) {
+    paused = false;
+    Serial.println(pausedBy == FROM_USB ? "No command from MATLAB for 10 s: vibration resumed by itself."
+                                        : "No web page for 10 s: vibration resumed by itself.");
+  }
+
   if (now - lastTriggerMs >= SENSOR_GAP_MS) {
     lastTriggerMs = now;
     readSensor(nextSensor);
@@ -338,6 +384,8 @@ void hatStep() {
 // -----------------------------------------------------------------------------
 // One line 4 times a second, for example:
 // S1  85cm  65% | S2 ---cm   0% | ... | loop 162 ms | alert 100 cm
+// MATLAB skips these lines: it only reads lines that start with "D,", "IP,",
+// "OK," or "ERR," (section 11), so people and MATLAB can share the one cable.
 void printStep() {
   unsigned long now = millis();
   if (now - lastPrintMs < PRINT_EVERY_MS) return;
@@ -377,10 +425,7 @@ const unsigned long REJOIN_EVERY_MS = 15000;
 // A web page gets 300 ms to send its request. A slow page is dropped, so it can
 // never hold the hat up.
 const unsigned long CLIENT_TIMEOUT_MS = 300;
-// A pause only lasts while the web page is open: if no request comes for 10 s,
-// the vibration comes back by itself, so the wearer is never left without
-// warnings because a laptop went to sleep.
-const unsigned long PAUSE_NEEDS_PAGE_MS = 10000;
+// (A pause from the web page ends after 10 s without a request: PAUSE_NEEDS_CLIENT_MS, section 4.)
 // The Wi-Fi chip on the UNO R4 is a second processor (an ESP32-S3) that answers
 // commands over a serial line. If it ever hangs, the library would wait 10 s for
 // an answer; we wait 1 s at most, so even then the motors pause for 1 s only.
@@ -399,13 +444,12 @@ ClientStep clientStep = NO_CLIENT;
 unsigned long joinStartMs   = 0;
 unsigned long lastStatusMs  = 0;
 unsigned long clientStartMs = 0;
-unsigned long lastPageMs    = 0;   // when the web page last asked anything
 
 char    requestLine[96];           // "GET /data HTTP/1.1"
 uint8_t requestLen = 0;
 bool    lineDone   = false;
 uint8_t endCount   = 0;            // counts the "\r\n\r\n" that ends the request
-char    ipText[16] = "";           // "192.168.43.120"
+char    ipText[16] = "";           // "172.20.10.2"
 
 static char body[420];             // the JSON answer
 static char reply[700];            // the whole HTTP answer: headers + JSON
@@ -484,7 +528,7 @@ void handleRequest() {
   char* query = strchr(target, '?');
   if (query) *query++ = '\0'; else query = (char*)"";
   const char* path = target;
-  lastPageMs = millis();
+  lastHeardMs[FROM_WEB] = millis();   // the web page is still there (it asks 5 times a second)
 
   // A browser may first ask "may I?" with OPTIONS (a CORS preflight). We say yes.
   if (strcmp(method, "OPTIONS") == 0) {
@@ -533,6 +577,7 @@ void handleRequest() {
       return;
     }
     paused = (value[0] == '1');
+    if (paused) pausedBy = FROM_WEB;    // it lasts while the web page keeps asking
     Serial.println(paused ? "Web page: vibration PAUSED" : "Web page: vibration resumed");
   } else if (strcmp(path, "/") == 0) {
     buildReply("200 OK", "text/plain",
@@ -618,12 +663,6 @@ void matrixStep() {
 // Wi-Fi chip (about 30 ms for 350 bytes), and the motors keep their PWM meanwhile.
 void netStep() {
   unsigned long now = millis();
-
-  // A pause only lasts while a web page is asking.
-  if (paused && now - lastPageMs > PAUSE_NEEDS_PAGE_MS) {
-    paused = false;
-    Serial.println("No web page for 10 s: vibration resumed by itself.");
-  }
 
   switch (netState) {
     case NET_OFF:
@@ -732,7 +771,139 @@ void setupWifi() {
 
 
 // =============================================================================
-// 11. SETUP AND LOOP
+// 11. THE USB CABLE: MATLAB  (built in both versions)
+// =============================================================================
+// The hat prints one line of readings with Serial.println, and MATLAB sends it
+// one short command per line. Two choices keep this simple and safe:
+// - A command is read one character at a time, only what has already arrived.
+//   readStringUntil() waits up to 1 s for the end of the line, and the sensors
+//   and the motors would stop for that time.
+// - Every line for MATLAB starts with a fixed word and a comma (D, IP, OK, ERR).
+//   MATLAB reads only those and skips the rest (the table of section 9 and the
+//   Wi-Fi messages), so the Serial Monitor stays readable for people too.
+
+// --- State of the cable ----------------------------------------------------------
+char    cmdLine[12];               // the command arriving now, for example "A120"
+uint8_t cmdLen     = 0;            // how many of its characters have arrived
+bool    cmdTooLong = false;        // more characters came than any command has
+
+unsigned long lastDataMs = 0;      // when the last D line was sent
+unsigned long lastIpMs   = 0;      // when the last IP line was sent
+bool          ipSent     = false;  // sent since the hat joined the hotspot?
+
+// --- Commands from MATLAB ----------------------------------------------------------
+// "120" gives 120. Anything that is not 1 to 3 digits gives -1.
+int wholeNumber(const char* s) {
+  int len = strlen(s);
+  if (len < 1 || len > 3) return -1;
+  for (int k = 0; k < len; k++) if (!isdigit((unsigned char)s[k])) return -1;
+  return atoi(s);
+}
+
+// Do one command and answer it with one line: OK,<command> or ERR,<reason>.
+// The reasons have no commas, so MATLAB can split every line at its commas.
+void runCommand(const char* cmd, bool tooLong) {
+  lastHeardMs[FROM_USB] = millis();     // MATLAB is still there (this keeps its pause alive)
+  const char* rest = cmd + 1;           // "T3" gives "3", "A120" gives "120"
+  int n = wholeNumber(rest);
+  const char* problem = NULL;           // stays NULL when the command is good
+
+  if (tooLong) {
+    problem = "command too long";
+  } else if (cmd[0] == 'T' && strcmp(rest, "A") == 0) {
+    startReplay();                      // TA: M1 to M8 in order, like the start-up pulse
+  } else if (cmd[0] == 'T') {
+    if (n >= 1 && n <= SENSOR_COUNT) startTest(n - 1);   // T3 buzzes M3 for 0.5 s
+    else problem = "motor must be T1 to T8 or TA";
+  } else if (cmd[0] == 'A') {
+    if (n >= ALERT_MIN_CM && n <= ALERT_MAX_CM) alertCm = n;
+    else problem = "alert must be A30 to A200";
+  } else if (cmd[0] == 'P' && (strcmp(rest, "1") == 0 || strcmp(rest, "0") == 0)) {
+    paused = (rest[0] == '1');
+    if (paused) pausedBy = FROM_USB;    // it lasts while MATLAB keeps sending (it repeats P1)
+  } else if (cmd[0] == 'P') {
+    problem = "pause must be P1 or P0";
+  } else {
+    problem = "unknown command: use T1 to T8 or TA or A30 to A200 or P1 or P0";
+  }
+
+  if (problem) {
+    Serial.print("ERR,");
+    if (!tooLong) { Serial.print(cmd); Serial.print(": "); }   // "ERR,T9: motor must be ..."
+    Serial.println(problem);
+  } else {
+    updateMotors();                     // the change takes effect before we answer
+    Serial.print("OK,");
+    Serial.println(cmd);                // "OK,T3"
+  }
+}
+
+// Take the characters that have already arrived (32 at most per turn, a few
+// microseconds) and run a command when its line ends. It never waits.
+void readCommands() {
+  for (uint8_t k = 0; k < 32 && Serial.available() > 0; k++) {
+    char c = (char)Serial.read();
+    if (c == '\r' || c == '\n') {
+      // MATLAB's writeline() ends a line with "\r\n" (CR/LF). The first one ends
+      // the command; the second one ends an empty line, which is skipped.
+      if (cmdLen > 0 || cmdTooLong) {
+        cmdLine[cmdLen] = '\0';
+        runCommand(cmdLine, cmdTooLong);
+      }
+      cmdLen = 0;
+      cmdTooLong = false;
+    } else if (c == ' ' || c == '\t') {
+      // spaces do not count: "A 120" is "A120"
+    } else if (cmdLen < sizeof cmdLine - 1) {
+      cmdLine[cmdLen++] = (char)toupper((unsigned char)c);   // "t3" typed in the Serial Monitor works too
+    } else {
+      cmdTooLong = true;                // keep reading to the end of the line, then answer ERR
+    }
+  }
+}
+
+// --- The D line: the readings, 5 times a second ---------------------------------
+// D,<8 distances, -1 = nothing within 2 m>,<8 strengths in %>,<alert cm>,<paused 0/1>
+// for example  D,85,-1,42,-1,-1,-1,-1,-1,65,0,30,0,0,0,0,0,100,0
+void sendDataLine(unsigned long now) {
+  if (now - lastDataMs < DATA_EVERY_MS) return;
+  lastDataMs = now;
+  char line[96];                        // the longest D line is 71 characters
+  int n = snprintf(line, sizeof line, "D");
+  for (uint8_t i = 0; i < SENSOR_COUNT; i++) n += snprintf(line + n, sizeof line - n, ",%d", distanceCm[i]);
+  for (uint8_t i = 0; i < SENSOR_COUNT; i++) n += snprintf(line + n, sizeof line - n, ",%d", strengthPct[i]);
+  snprintf(line + n, sizeof line - n, ",%d,%d", alertCm, paused ? 1 : 0);
+  Serial.println(line);                 // println ends it with "\r\n", MATLAB's "CR/LF" terminator
+}
+
+// --- The IP line: the address for the web page ----------------------------------
+void sendIpLine(unsigned long now) {
+#if USE_WIFI
+  if (netState != NET_ONLINE) {         // not joined yet, or the hotspot was lost: no address
+    ipSent = false;
+    return;
+  }
+  if (ipSent && now - lastIpMs < IP_EVERY_MS) return;
+  ipSent = true;                        // the first one goes out as soon as the hat has its address
+  lastIpMs = now;
+  Serial.print("IP,");
+  Serial.println(ipText);               // "IP,172.20.10.2"
+#else
+  (void)now;                            // no Wi-Fi in this version, so no address to send
+#endif
+}
+
+// --- One step of the cable (called on every turn of loop()) ----------------------
+void usbStep() {
+  unsigned long now = millis();
+  readCommands();                       // a command from MATLAB, if one has arrived
+  sendDataLine(now);                    // the readings, every 200 ms
+  sendIpLine(now);                      // the address, every 5 s (Wi-Fi only)
+}
+
+
+// =============================================================================
+// 12. SETUP AND LOOP
 // =============================================================================
 void setup() {
   Serial.begin(SERIAL_BAUD);
@@ -765,13 +936,13 @@ void setup() {
 
   sweepStartMs = millis();
   lastTriggerMs = millis();
-#if USE_WIFI
-  lastPageMs = millis();
-#endif
+  lastHeardMs[FROM_USB] = millis();
+  lastHeardMs[FROM_WEB] = millis();
 }
 
 void loop() {
   hatStep();      // read the next sensor when its turn has come, update the motors
+  usbStep();      // MATLAB on the cable: one command in, the D line out (never waits)
 #if USE_WIFI
   netStep();      // one small piece of network work; never waits for the web page
   matrixStep();   // scroll the IP address
