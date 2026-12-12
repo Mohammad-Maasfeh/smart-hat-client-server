@@ -2,7 +2,8 @@
 //
 // The model is KiCad's 3D export of the board, made light for the web by pcb/scripts/web_assets.py: 25 pieces
 // (one per colour), its numbers stored as 16-bit integers (KHR_mesh_quantization, which three.js reads as it is),
-// and the whole file gzip-compressed (1.5 MB). The browser's own DecompressionStream unpacks it here.
+// and the whole file gzip-compressed (1.5 MB). pcb.js brings its bytes (load), and the browser's own
+// DecompressionStream unpacks them here.
 //
 // Nothing moves by itself. three.js's OrbitControls turn the camera round the board's centre:
 //   - a drag (any mouse button, or one finger) only turns the board; nothing ever moves it sideways (no pan);
@@ -56,11 +57,9 @@ const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 const rad = MathUtils.degToRad;
 
-// fetch the model, unpack it (unless the server already did), and read it with three.js's loader
-async function loadModel(url) {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
-  let buf = await res.arrayBuffer();
+// get the model's bytes, unpack them (unless the server already did), and read them with three.js's loader
+async function loadModel(load) {
+  let buf = await load();
   const head = new Uint8Array(buf, 0, 2);
   if (head[0] === 0x1f && head[1] === 0x8b) {
     buf = await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
@@ -98,14 +97,14 @@ function outlinePoints(root, centre) {
   return Float64Array.from(pts);
 }
 
-export async function createPcbScene({ stage, canvas, url, reducedQ, onReset }) {
+export async function createPcbScene({ stage, canvas, load, reducedQ, onReset }) {
   let renderer;
   try {
     renderer = new WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
   } catch (err) {
     return null;            // no WebGL: pcb.js keeps the picture
   }
-  const gltf = await loadModel(url);
+  const gltf = await loadModel(load);
 
   const mobile = matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) < 600;
   renderer.setClearColor(BG, 1);

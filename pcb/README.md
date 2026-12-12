@@ -35,7 +35,7 @@ How it works, the power budget, the parts list with prices and what to check: **
 | `exports/smart_hat_shield_kicad.zip` | The KiCad project and the Gerbers in one download |
 | `exports/smart_hat_shield_fit_check_1to1.pdf` | A 1:1 print of the outline, the UNO R4 headers, the mounting holes and the PCA9685 sockets, with the two real boards' outlines: print it at 100 % and lay our R4 and PCA9685 module on it |
 | `exports/erc_report.json`, `drc_report.json` | The last electrical and design rule check reports |
-| `exports/web/` | Light copies for the web page (a gzip 3D model and its picture) |
+| `exports/web/` | Light copies for the web page: a gzip 3D model, the same model as a script (for the page opened from the disk) and its picture |
 | `design/DESIGN_NOTE.md` | The design note |
 | `scripts/` | Everything that builds the project from scratch (below) |
 

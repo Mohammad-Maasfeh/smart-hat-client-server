@@ -15,6 +15,8 @@ What is in this folder
   matlab/smart_hat_matlab.m                   the MATLAB program (USB cable, or Wi-Fi)
   client/index.html                           the web page (one file, works offline)
   client/source/                              the page's source; NOT needed to run it
+  pcb/                                        the PCB design (concept). Keep it beside client/: the
+                                              page's 3D board and its links read pcb/exports/
 
 
 1. ONE-TIME SET-UP IN THE ARDUINO IDE
@@ -75,7 +77,8 @@ the short lines for MATLAB (D,... and IP,...; section 7).
 - The page finds the hat by itself. It asks the 13 addresses an iPhone hotspot
   gives (172.20.10.2 to 172.20.10.14) at the same time, about 1.5 s in all; the
   one that answers like the hat goes into "Hat IP" and the page connects. It
-  remembers that address and asks it first next time.
+  remembers that address and asks it first next time. Opened before the laptop
+  is on a network, it waits and looks as soon as the laptop joins one.
 - "Hat not found"? Turn the hat on and press "Find the hat", or type the IP from
   step 4 into "Hat IP" and press "Connect to the hat".
 - The dot at the top turns green and says "Live". Latency and the hat's loop

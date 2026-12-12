@@ -388,6 +388,7 @@ if (hosted) {
 // time; the one that answers like the hat goes into the box and the page connects. The box still works by hand.
 let finding = null;        // the search running now (its AbortController), or null
 const NOT_FOUND = 'Hat not found. Check the hotspot (Maximize Compatibility) and that the hat is on, or type the IP.';
+const NO_NETWORK = 'This laptop is not on a network yet. Join the hotspot, and the page looks for the hat by itself.';
 
 // the line under the address: what the search is doing (state: looking, found or missing; '' hides it)
 function sayFind(text, state = '') {
@@ -458,8 +459,16 @@ els.connect.addEventListener('click', (e) => {
 });
 $('#ip-form').addEventListener('submit', (e) => { e.preventDefault(); if (els.connect.dataset.on !== '1') connect(); });
 try { const saved = localStorage.getItem(IP_KEY); if (saved) els.ip.value = saved; } catch { /* private mode */ }
-// opened on a laptop (from the file, or http): look for the hat at once; the github.io page stays a simulation
-if (!hosted) findAndConnect();
+// opened on a laptop (from the file, or http): look for the hat at once; the github.io page stays a simulation.
+// With the Wi-Fi off there is nobody to ask, and each of the 13 questions would only leave an error in the
+// browser's console: the page says so, and looks for the hat as soon as the laptop joins a network.
+if (!hosted) {
+  if (navigator.onLine) findAndConnect();
+  else {
+    sayFind(NO_NETWORK, 'missing');
+    window.addEventListener('online', () => { if (els.connect.dataset.on !== '1') findAndConnect(); }, { once: true });
+  }
+}
 $('#footer-connect').addEventListener('click', (e) => {
   e.preventDefault();
   window.scrollTo({ top: 0, behavior: reduced() ? 'auto' : 'smooth' });

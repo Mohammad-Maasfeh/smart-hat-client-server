@@ -2,6 +2,8 @@
 #   python web_assets.py <exports folder>
 # writes <exports>/web/:
 #   board.glb.gz     the 3D board, light enough for a web page (from smart_hat_shield.glb, see below)
+#   board.glb.js     the same file written as text inside a small script, for the page opened from the disk:
+#                    there a browser refuses to fetch a file but still runs a <script src> (src/pcb.js)
 #   board.webp       a 3D picture of the board, shown while the 3D model loads or where it cannot run
 # (the schematic is not copied: the page links to its PDF)
 # Needs Python 3.11+ with numpy and Pillow.
@@ -12,6 +14,7 @@
 # numbers are stored small (KHR_mesh_quantization: positions as 16-bit integers, about 3 micrometres apart
 # on this board; normals as 8-bit). three.js reads that format as it is. Then the file is gzip-compressed;
 # the page unpacks it with the browser's own DecompressionStream.
+import base64
 import gzip
 import json
 import os
@@ -169,6 +172,11 @@ glb = struct.pack("<III", 0x46546C67, 2, 12 + 8 + len(j) + 8 + len(bin_out)) + s
     + struct.pack("<II", len(bin_out), 0x004E4942) + bytes(bin_out)
 gz = gzip.compress(glb, 9, mtime=0)
 open(os.path.join(web, "board.glb.gz"), "wb").write(gz)
+# the same bytes as base64 text (letters, digits, + / =), so they fit between quotes in a script
+with open(os.path.join(web, "board.glb.js"), "w", encoding="ascii", newline="\n") as f:
+    f.write("// Made by pcb/scripts/web_assets.py: board.glb.gz as base64 text. client/index.html loads this script\n"
+            "// when it is opened from the disk, where a browser refuses to fetch a file.\n"
+            'window.SMART_HAT_BOARD = "%s";\n' % base64.b64encode(gz).decode())
 print("board.glb.gz: %d pieces, %d corners, %d triangles; %.1f MB GLB -> %.1f MB -> %.1f MB gzip"
       % (len(prims), verts, tris, len(data) / 1e6, len(glb) / 1e6, len(gz) / 1e6))
 

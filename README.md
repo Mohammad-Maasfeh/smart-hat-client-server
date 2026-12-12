@@ -34,6 +34,7 @@ laptop on the hat's hotspot (see [Run the client live](#run-the-client-live)).
 | `arduino/smart_hat_8way/smart_hat_8way.ino` | the hat's program (the server) |
 | `arduino/smart_hat_8way/arduino_secrets.h` | the hotspot's name and password (`CHANGE_ME` until you fill them in) |
 | `client/index.html` | the web page (the client), built and ready to open |
+| `pcb/` | the PCB design (concept); the page's 3D board and its links read `pcb/exports/`, so keep this folder beside `client/` |
 | `client/source/` | the page's source; only needed to change the page |
 | `matlab/smart_hat_matlab.m` | the MATLAB program: USB cable, or Wi-Fi |
 | `HOW_TO_RUN.txt` | the full step-by-step guide |
